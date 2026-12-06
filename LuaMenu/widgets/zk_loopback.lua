@@ -566,7 +566,8 @@ end
 
 -- pocesses raw string line and executes command
 local function CommandReceived(command)
-	i = command:find(" ")
+	local cmdName, arguments
+	local i = command:find(" ")
 	if i ~= nil then
 		cmdName = command:sub(1, i - 1)
 		arguments = command:sub(i + 1)
@@ -594,6 +595,11 @@ local function CommandReceived(command)
 	end
 end
 
+local function CommandError(err)
+	Spring.Log(LOG_SECTION, LOG.ERROR, "Wrapper command failed: " .. tostring(err))
+	Spring.Log(LOG_SECTION, LOG.ERROR, debug.traceback())
+end
+
 -- update socket - receive data and split into lines
 function widget:Update()
 	local readable, writeable, err = socket.select({client}, {client}, 0)
@@ -603,16 +609,19 @@ function widget:Update()
 	end
 	for _, input in ipairs(readable) do
 		local s, status, str = input:receive('*a') --try to read all data
+		-- Data that arrives together with the close is returned as the first value.
+		str = s or str
 		if (status == "timeout" or status == nil) and str ~= nil and str ~= "" then
 			local commandList = explode("\n", str)
 			commandList[1] = buffer .. commandList[1]
+			buffer = commandList[#commandList]
 			for i = 1, #commandList-1 do
 				local command = commandList[i]
 				if command ~= nil then
-					CommandReceived(command)
+					-- An error in one command must not stop the others or remove this widget.
+					xpcall(function() CommandReceived(command) end, CommandError)
 				end
 			end
-			buffer = commandList[#commandList]
 
 		elseif status == "closed" then
 			input:close()
