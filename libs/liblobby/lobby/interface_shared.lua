@@ -256,8 +256,10 @@ function Interface:_SocketUpdate()
 	
 	local config = WG.Chobby and WG.Chobby.Configuration
 	for _, input in ipairs(readable) do
-		local s, status, commandsStr = input:receive('*a') --try to read all data
-		if (status == "timeout" or status == nil) and commandsStr ~= nil and commandsStr ~= "" then
+		local s, status, partial = input:receive('*a') --try to read all data
+		-- Data sent just before the server closes the connection comes back in s, or in partial on an error.
+		local commandsStr = s or partial
+		if commandsStr ~= nil and commandsStr ~= "" then
 			Spring.Log(LOG_SECTION, LOG.DEBUG, commandsStr)
 			
 			if config and config.debugRawMessages then
@@ -272,14 +274,19 @@ function Interface:_SocketUpdate()
 				xpcall(function() self:CommandReceived(command) end,
 					function(err) self:_PrintError(err) end )
 			end
-		elseif status == "closed" then
-			Spring.Log(LOG_SECTION, LOG.INFO, "Disconnected from server.")
+		end
+		-- Handle the close after the data. Any error other than "timeout" means the connection is gone.
+		if status ~= nil and status ~= "timeout" then
 			input:close()
-			-- if status is "offline", user initiated the disconnection
-			if self.status ~= "offline" then
-				self.status = "disconnected"
+			-- Skip if a command handler above already called Disconnect() or connected again.
+			if self.client == input then
+				Spring.Log(LOG_SECTION, LOG.INFO, "Disconnected from server: " .. status)
+				-- if status is "offline", user initiated the disconnection
+				if self.status ~= "offline" then
+					self.status = "disconnected"
+				end
+				self:_OnDisconnected()
 			end
-			self:_OnDisconnected()
 		end
 	end
 end
