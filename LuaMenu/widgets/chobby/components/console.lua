@@ -284,10 +284,12 @@ function Console:AddMessage(message, userName, dateOverride, color, thirdPerson,
 
 	whiteText = whiteText .. message
 	if self.tbHistory.text == "" then
-		self.tbHistory:SetText(txt, textTooltip, onTextClick)
-	else
-		self.tbHistory:AddLine(txt, textTooltip, onTextClick)
+		-- SetText only takes the text, so the first line would get no tooltips or clickable
+		-- names and links. Set the text (an empty TextBox is not drawn, and ClearHistory
+		-- checks it) and add the line like any other.
+		self.tbHistory.text = txt
 	end
+	self.tbHistory:AddLine(txt, textTooltip, onTextClick)
 
 	if self.channelName and not suppressLogging then
 		Spring.CreateDir("chatLogs")
