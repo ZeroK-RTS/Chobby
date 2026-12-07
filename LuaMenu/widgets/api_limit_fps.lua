@@ -102,6 +102,7 @@ function widget:AllowDraw()
 		return true
 	end
 	
+	framesInBuffer = oldFramesInBuffer
 	return false
 end
 
