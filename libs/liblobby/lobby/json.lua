@@ -322,16 +322,28 @@ function decode_scanWhitespace(s,startPos)
 	return startPos
 end
 
+local controlCharEscapes = {
+	['\b'] = '\\b',
+	['\f'] = '\\f',
+	['\n'] = '\\n',
+	['\r'] = '\\r',
+	['\t'] = '\\t',
+}
+
+local function escapeControlChar(c)
+	return controlCharEscapes[c] or string.format('\\u%04x', string.byte(c))
+end
+
 --- Encodes a string to be JSON-compatible.
--- This just involves back-quoting inverted commas, back-quotes and newlines, I think ;-)
+-- This involves back-quoting inverted commas and back-quotes, and escaping every
+-- control character: the server ends a command at \r as well as at \n.
 -- @param s The string to return as a JSON encoded (i.e. backquoted string)
 -- @return The string appropriately escaped.
 function encodeString(s)
 	s = string.gsub(s,'\\','\\\\')
 	s = string.gsub(s,'"','\\"')
 	s = string.gsub(s,"'","\\'")
-	s = string.gsub(s,'\n','\\n')
-	s = string.gsub(s,'\t','\\t')
+	s = string.gsub(s,'[%z\1-\31]',escapeControlChar)
 	return s
 end
 
