@@ -399,19 +399,7 @@ local function CreateReadyCheckWindow(DestroyFunc, secondsRemaining, minWinChanc
 		Spring.SendLuaUIMsg(SEND_AUTOSAVE)
 	end
 
-	local snd_volui = Spring.GetConfigString("snd_volui")
-	local snd_volmaster = Spring.GetConfigString("snd_volmaster")
-
-	-- These are defaults. Should be audible enough.
-	Spring.SetConfigString("snd_volui", 100)
-	Spring.SetConfigString("snd_volmaster", 60)
-	if Configuration.menuNotificationVolume ~= 0 then
-		Spring.PlaySoundFile("sounds/matchFound.wav", Configuration.menuNotificationVolume or 1, "ui")
-	end
-	WG.Delay(function()
-		Spring.SetConfigString("snd_volui", snd_volui)
-		Spring.SetConfigString("snd_volmaster", snd_volmaster)
-	end, 10)
+	WG.NotificationHandler.PlaySound("sounds/matchFound.wav")
 
 	Configuration:SetConfigValue("matchmakerPopupTime", Spring.Utilities.GetCurrentUtc())
 	if WG.WrapperLoopback then
