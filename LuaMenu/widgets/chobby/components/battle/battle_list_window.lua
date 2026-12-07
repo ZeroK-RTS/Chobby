@@ -465,6 +465,20 @@ function BattleListWindow:MakeJoinWatchOptionPopup(parentButton, battleID, battl
 	screen0:FocusControl(optionMenu)
 end
 
+-- Used when the battle item is made and when a battle becomes passworded later.
+local function AddPasswordImage(parentButton, height)
+	return Image:New {
+		name = "password",
+		x = height + 50,
+		y = 20,
+		width = 15,
+		height = 15,
+		margin = {0, 0, 0, 0},
+		file = CHOBBY_IMG_DIR .. "lock.png",
+		parent = parentButton,
+	}
+end
+
 function BattleListWindow:MakeJoinBattle(battleID, battle)
 	local height = self.itemHeight - 20
 	local parentButton = Button:New {
@@ -552,17 +566,7 @@ function BattleListWindow:MakeJoinBattle(battleID, battle)
 	}
 
 	if battle.passworded then
-		local imgPassworded = Image:New {
-			name = "password",
-			x = height + 50,
-			width = 15,
-			height = 15,
-			y = 20,
-			height = 15,
-			margin = {0, 0, 0, 0},
-			file = CHOBBY_IMG_DIR .. "lock.png",
-			parent = parentButton,
-		}
+		AddPasswordImage(parentButton, height)
 	end
 
 	if not Configuration.gameConfig.hideGameExistanceDisplay then
@@ -826,16 +830,7 @@ function BattleListWindow:OnUpdateBattleInfo(battleID)
 		if password and not battle.passworded then
 			password:Dispose()
 		elseif battle.passworded and not password then
-			local imgPassworded = Image:New {
-				name = "password",
-				x = items.battleButton.height + 28,
-				y = 22,
-				height = 30,
-				width = 30,
-				margin = {0, 0, 0, 0},
-				file = CHOBBY_IMG_DIR .. "lock.png",
-				parent = items.battleButton,
-			}
+			AddPasswordImage(items.battleButton, self.itemHeight - 20)
 		end
 
 		-- Resets title and truncates.
