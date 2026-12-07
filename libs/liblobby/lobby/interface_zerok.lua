@@ -1918,9 +1918,10 @@ function Interface:_OnPartyStatus(data)
 		end
 		return
 	end
+	local oldPartyUsers = self.partyMap[partyID]
 	self.partyMap[partyID] = partyUsers
-	if self.partyMap[partyID] then
-		self:_OnPartyUpdate(partyID, partyUsers)
+	if oldPartyUsers then
+		self:_OnPartyUpdate(partyID, partyUsers, oldPartyUsers)
 	else
 		self:_OnPartyCreate(partyID, partyUsers)
 	end

@@ -422,12 +422,18 @@ local function UpdateUserActivityList(listener, userList)
 	end
 end
 
-local function OnPartyUpdate(listener, partyID, partyUsers)
+local function OnPartyUpdate(listener, partyID, partyUsers, oldPartyUsers)
 	if partyID ~= lobby:GetMyPartyID() then
 		return
 	end
 	for i = 1, #partyUsers do
 		UpdateUserComboboxOptions(_, partyUsers[i])
+	end
+	-- Members who left can be invited again.
+	if oldPartyUsers then
+		for i = 1, #oldPartyUsers do
+			UpdateUserComboboxOptions(_, oldPartyUsers[i])
+		end
 	end
 end
 
