@@ -271,6 +271,11 @@ function Downloader:DownloadFailed(listener, downloadID, errorID)
 	if not (downloadID and self.downloads[downloadID]) then
 		return
 	end
+	if errorID == "cancel" and not self.downloads[downloadID].started then
+		self.downloads[downloadID] = nil
+		self:_CleanupDownload()
+		return
+	end
 	self.downloads[downloadID].failed = true
 	if self.completeListener then
 		self.completeListener(self.downloads[downloadID].archiveName, self.downloads[downloadID].archiveType, false)
