@@ -611,7 +611,7 @@ function widget:Update()
 		local s, status, str = input:receive('*a') --try to read all data
 		-- Data that arrives together with the close is returned as the first value.
 		str = s or str
-		if (status == "timeout" or status == nil) and str ~= nil and str ~= "" then
+		if str and str ~= "" then
 			local commandList = explode("\n", str)
 			commandList[1] = buffer .. commandList[1]
 			buffer = commandList[#commandList]
@@ -622,8 +622,8 @@ function widget:Update()
 					xpcall(function() CommandReceived(command) end, CommandError)
 				end
 			end
-
-		elseif status == "closed" then
+		end
+		if status == "closed" then
 			input:close()
 		end
 	end
