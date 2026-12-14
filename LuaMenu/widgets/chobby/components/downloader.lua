@@ -101,11 +101,20 @@ function Downloader:init(buttonsMode, tbl, timeout, updateListener, completeList
 	self.completeListener = completeListener
 	self.visibleListener = visibleListener
 
-	WG.DownloadHandler.AddListener("DownloadProgress", function (...) self:DownloadProgress(...) end)
-	WG.DownloadHandler.AddListener("DownloadStarted", function (...) self:DownloadStarted(...) end)
-	WG.DownloadHandler.AddListener("DownloadFinished", function (...) self:DownloadFinished(...) end)
-	WG.DownloadHandler.AddListener("DownloadFailed", function (...) self:DownloadFailed(...) end)
-	WG.DownloadHandler.AddListener("DownloadQueued", function (...) self:DownloadQueued(...) end)
+	self.downloadListeners = {}
+	for _, event in ipairs({"DownloadProgress", "DownloadStarted", "DownloadFinished", "DownloadFailed", "DownloadQueued"}) do
+		local listener = function (...) self[event](self, ...) end
+		self.downloadListeners[event] = listener
+		WG.DownloadHandler.AddListener(event, listener)
+	end
+end
+
+function Downloader:Delete()
+	self.delayID = self.delayID + 1 -- Ignore pending cleanup callbacks.
+	for event, listener in pairs(self.downloadListeners) do
+		WG.DownloadHandler.RemoveListener(event, listener)
+	end
+	self:unregister()
 end
 
 function Downloader:UpdateQueue()
