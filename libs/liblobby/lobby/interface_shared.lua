@@ -236,16 +236,19 @@ function Interface:_SocketUpdate()
 --		self:_OnDisconnected("Cannot resolve host.")
 --		return
 --	end
-	local brec, bsent, age = self.client:getstats()
+	-- A writable socket can still be waiting for the server greeting.
+	-- Give data already available at the deadline a chance to arrive first.
+	if self.status == "connecting" and self._startedConnectingTime and not readable[1]
+			and os.clock() - self._startedConnectingTime > self.connectionTimeout then
+		self.client:close()
+		self.client = nil
+		self.status = "disconnected"
+		self:_OnDisconnected("No response from host.")
+		return
+	end
 	if err ~= nil then
 		-- some error happened in select
 		if err == "timeout" then
-			-- we've received no data after connecting for a while. assume connection cannot be established
-			if brec == 0 and os.clock() - self._startedConnectingTime > self.connectionTimeout then
-				self.client:shutdown()
-				self.client = nil
-				self:_OnDisconnected("No response from host.")
-			end
 			-- nothing to do, return
 			return
 		end

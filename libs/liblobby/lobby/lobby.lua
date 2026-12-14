@@ -457,6 +457,7 @@ function Lobby:_OnConnect(protocolVersion, springVersion, udpPort, serverMode)
 		lobby:SetIngameStatus(true)
 	end
 	self.disconnectTime = nil
+	self._startedConnectingTime = nil
 	self:_CallListeners("OnConnect", protocolVersion, udpPort, serverMode)
 	self:_OnSuggestedEngineVersion(springVersion)
 end
