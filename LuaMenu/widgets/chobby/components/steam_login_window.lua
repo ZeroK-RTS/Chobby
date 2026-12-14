@@ -190,6 +190,8 @@ function SteamLoginWindow:tryRegister()
 	if not lobby.connected or self.loginAttempts >= 3 then
 		self.loginAttempts = 0
 		if password then
+			WG.LoginWindowHandler.CancelRegistration()
+			Configuration.userName = username
 			Configuration.password = password
 		else
 			WG.LoginWindowHandler.QueueRegister(username)
