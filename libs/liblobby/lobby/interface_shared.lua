@@ -270,6 +270,9 @@ function Interface:_SocketUpdate()
 			local commands = explode("\n", self.receiveBuffer .. commandsStr)
 			self.receiveBuffer = commands[#commands]
 			for i = 1, #commands - 1 do
+				if self.client ~= input then
+					break -- A previous command closed or replaced this connection.
+				end
 				local command = commands[i]
 				xpcall(function() self:CommandReceived(command) end,
 					function(err) self:_PrintError(err) end )
