@@ -236,25 +236,10 @@ function Interface:_SocketUpdate()
 --		self:_OnDisconnected("Cannot resolve host.")
 --		return
 --	end
-	-- A writable socket can still be waiting for the server greeting.
-	-- Give data already available at the deadline a chance to arrive first.
-	if self.status == "connecting" and self._startedConnectingTime and not readable[1]
-			and os.clock() - self._startedConnectingTime > self.connectionTimeout then
-		self.client:close()
-		self.client = nil
-		self.status = "disconnected"
-		self:_OnDisconnected("No response from host.")
-		return
+	if err and err ~= "timeout" then
+		Spring.Log(LOG_SECTION, LOG.ERROR, "Error in select: " .. err)
 	end
-	if err ~= nil then
-		-- some error happened in select
-		if err == "timeout" then
-			-- nothing to do, return
-			return
-		end
-		Spring.Log(LOG_SECTION, LOG.ERROR, "Error in select: " .. error)
-	end
-	
+
 	local config = WG.Chobby and WG.Chobby.Configuration
 	for _, input in ipairs(readable) do
 		local s, status, commandsStr = input:receive('*a') --try to read all data
@@ -315,6 +300,16 @@ function Interface:_SocketUpdate()
 			end
 			self:_OnDisconnected()
 		end
+	end
+
+	-- Check after reading so a greeting ready at the deadline wins.
+	-- Readability alone does not mean a complete greeting arrived.
+	if self.status == "connecting" and self._startedConnectingTime
+			and os.clock() - self._startedConnectingTime > self.connectionTimeout then
+		self.client:close()
+		self.client = nil
+		self.status = "disconnected"
+		self:_OnDisconnected("No response from host.")
 	end
 end
 
