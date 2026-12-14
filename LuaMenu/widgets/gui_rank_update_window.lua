@@ -17,7 +17,7 @@ end
 --------------------------------------------------------------------------------
 -- Rank update popup
 
-local currentIcon
+local currentIcon, currentUserName
 local rankUpdateWindow
 
 local function LoadRankEffects()
@@ -127,10 +127,11 @@ function DelayedInitialize()
 
 	local function OnUpdateUserStatus(listener, userName, status)
 		if lobby:GetMyUserName() == userName and status.icon ~= nil then
-			local oldIcon = currentIcon
+			local oldIcon = currentUserName == userName and currentIcon
+			currentUserName = userName
 			currentIcon = status.icon
 
-			if oldIcon == nil or oldIcon == currentIcon then
+			if not oldIcon or oldIcon == currentIcon then
 				return
 			end
 			if rankUpdateWindow ~= nil then
