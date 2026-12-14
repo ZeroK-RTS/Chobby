@@ -1723,7 +1723,10 @@ function Interface:_Say(data)
 	if data.Time then
 		-- The server can send a message twice. Skip only exact copies: other users can say the same text
 		-- at the same time, and the same user can say it in two places.
-		local messageKey = tostring(data.Place) .. "\n" .. tostring(data.User) .. "\n" .. tostring(data.Target) .. "\n" .. tostring(data.Text)
+		local messageKey = table.concat({
+			tostring(data.Place), tostring(data.Source), tostring(data.IsEmote), tostring(data.Ring),
+			data.User or "", data.Target or "", data.Text,
+		}, "\n")
 		local timeMessages = self.duplicateMessageTimes[data.Time]
 		if timeMessages then
 			duplicateMessageTime = true
