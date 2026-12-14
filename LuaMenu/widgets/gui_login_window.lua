@@ -150,6 +150,7 @@ local function InitializeListeners()
 
 		if currentLoginWindow and currentLoginWindow.window then
 			currentLoginWindow.window:Dispose()
+			currentLoginWindow = nil
 		end
 		for channelName, _ in pairs(Configuration:GetChannels()) do
 			lobby:Join(channelName)
@@ -164,14 +165,21 @@ local function InitializeListeners()
 		WG.Analytics.SendErrorEvent(err or "unknown")
 
 		lobby:Disconnect()
-		if currentLoginWindow and not registerRecieved then
+		if not (currentLoginWindow and currentLoginWindow.window) then
+			local loginWindow = GetNewLoginWindow()
+			WG.Chobby.PriorityPopup(loginWindow.window, loginWindow.CancelFunc, loginWindow.AcceptFunc)
+			registerRecieved = false
+		end
+		if not registerRecieved then
 			if err == "Banned" and extendedReason then
 				if extendedReason == "Connection using proxy or VPN is not allowed! (You can ask for exception)" then
 					currentLoginWindow.txtError:SetText(Configuration:GetErrorColor() .. extendedReason)
 				else
 					currentLoginWindow.txtError:SetText(Configuration:GetErrorColor() .. "Banned - End time is in UTC. " .. extendedReason)
 				end
-				currentLoginWindow:ResizeWindow()
+				if currentLoginWindow.ResizeWindow then
+					currentLoginWindow:ResizeWindow()
+				end
 			else
 				currentLoginWindow.txtError:SetText(Configuration:GetErrorColor() .. (err or "Denied, unknown reason"))
 			end
@@ -180,11 +188,6 @@ local function InitializeListeners()
 		if Configuration.steamLinkComplete and Configuration.canAuthenticateWithSteam and Configuration.wantAuthenticateWithSteam then
 			-- Something failed so prompt re-register
 			Configuration.steamLinkComplete = false
-		end
-
-		if not (currentLoginWindow and currentLoginWindow.window) then
-			local loginWindow = GetNewLoginWindow()
-			local popup = WG.Chobby.PriorityPopup(loginWindow.window, loginWindow.CancelFunc, loginWindow.AcceptFunc)
 		end
 	end
 
