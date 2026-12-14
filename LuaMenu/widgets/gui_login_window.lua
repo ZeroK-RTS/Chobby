@@ -84,17 +84,27 @@ local function TrySimpleLogin()
 	end
 end
 
-local function CheckAutologin()
+local checkedAutologin = false
+local function CheckAutologin(steamOnly)
+	-- SteamOnline can arrive before the startup timer, or again after login.
+	if steamOnly and not checkedAutologin then
+		return
+	end
+	checkedAutologin = true
+	local Configuration = WG.Chobby.Configuration
+	if not Configuration.autoLogin or lobby:GetConnectionStatus() ~= "offline" then
+		return
+	end
 	local UserCountLimited = WG.CommunityWindow.LoadStaticCommunityData().UserCountLimited
 	if UserCountLimited then
 		Spring.Echo("No automatic login - UserCountLimited")
 		return
 	end
-	local Configuration = WG.Chobby.Configuration
-	if not TrySimpleSteamLogin() then
-		if Configuration.autoLogin and Configuration.userName then
-			TrySimpleLogin()
-		end
+	if TrySimpleSteamLogin() or steamOnly then
+		return
+	end
+	if Configuration.userName and Configuration.password and Configuration.password ~= "" then
+		TrySimpleLogin()
 	end
 end
 
@@ -247,7 +257,9 @@ function widget:Initialize()
 	CHOBBY_DIR = LUA_DIRNAME .. "widgets/chobby/"
 	VFS.Include(LUA_DIRNAME .. "widgets/chobby/headers/exports.lua", nil, VFS.RAW_FIRST)
 
-	LoginWindowHandler.TrySimpleSteamLogin = TrySimpleSteamLogin
+	LoginWindowHandler.TrySimpleSteamLogin = function()
+		CheckAutologin(true)
+	end
 
 	WG.Delay(InitializeListeners, 0.1)
 	WG.LoginWindowHandler = LoginWindowHandler
