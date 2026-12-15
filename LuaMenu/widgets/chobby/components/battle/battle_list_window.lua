@@ -806,6 +806,9 @@ end
 function BattleListWindow:OnUpdateBattleInfo(battleID)
 	local battle = lobby:GetBattle(battleID)
 	if not (Configuration.displayBadEngines3 or Configuration:IsValidEngineVersion(battle.engineVersion)) then
+		if self:GetRowItems(battleID) then
+			self:RemoveRow(battleID)
+		end
 		return
 	end
 
