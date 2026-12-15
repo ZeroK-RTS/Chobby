@@ -858,6 +858,7 @@ local function InitializeControls(window)
 	lobby:AddListener("OnPartyUpdate", OnPartyUpdate)
 	lobby:AddListener("OnPartyDestroy", OnPartyUpdate)
 	lobby:AddListener("OnPartyLeft", OnPartyLeft)
+	lobby:AddListener("OnDisconnected", OnPartyLeft)
 
 	local function onConfigurationChange(listener, key, value)
 		if key == "canAuthenticateWithSteam" then
