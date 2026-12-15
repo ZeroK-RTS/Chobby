@@ -310,6 +310,10 @@ function externalFunctions.MaybeDownloadArchive(name, archiveType, priority)
 	end
 end
 
+function externalFunctions.IsDownloadQueued(name, fileType)
+	return GetDownloadIndex(downloadQueue, name, fileType) ~= nil
+end
+
 function externalFunctions.GetDownloadQueue()
 	return downloadQueue, removedDownloads
 end
