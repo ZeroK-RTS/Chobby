@@ -281,7 +281,7 @@ function GetInterfaceRoot(optionsParent, mainWindowParent, fontFunction)
 		x = "0%",
 		y = buttonsDoubleOffsetRel,
 		width = "100%",
-		height = "100%",
+		bottom = 0,
 		name = "buttonsHolder_buttons",
 		caption = "", -- Main Buttons
 		parent = mainWindow_buttonsHolder,
@@ -587,7 +587,7 @@ function GetInterfaceRoot(optionsParent, mainWindowParent, fontFunction)
 			status_panelButtons:AddChild(panelButtons_buttons)
 
 			panelButtons_buttons:SetPosRelative("0%","0%", "100%","100%")
-			buttonsHolder_buttons:SetPosRelative("0%", buttonsDoubleOffsetRel, "100%","100%")
+			buttonsHolder_buttons:SetPosRelative("0%", buttonsDoubleOffsetRel, "100%")
 
 			-- Make Main Window take up more space
 			status_panelButtons:Show()
@@ -649,7 +649,7 @@ function GetInterfaceRoot(optionsParent, mainWindowParent, fontFunction)
 			buttonsHolder_buttons:AddChild(panelButtons_buttons)
 
 			panelButtons_buttons:SetPosRelative("0%","44%", "100%","50%")
-			buttonsHolder_buttons:SetPosRelative("0%","0%", "100%","100%")
+			buttonsHolder_buttons:SetPosRelative("0%","0%", "100%")
 
 			-- Make Main Window take up more space
 			status_panelButtons:Hide()
