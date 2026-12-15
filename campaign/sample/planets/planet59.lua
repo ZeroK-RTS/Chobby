@@ -72,6 +72,7 @@ local function GetPlanet(planetUtilities, planetID)
 				},
 				extraUnlocks = {
 					"striderantiheavy",
+					"energygeo",
 				},
 				startUnits = {
 					{
