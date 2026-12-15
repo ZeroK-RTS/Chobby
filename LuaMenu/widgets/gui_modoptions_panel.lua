@@ -483,7 +483,7 @@ local function CreateModoptionWindow()
 			if not modeData then
 				return
 			end
-			if modeData.shortName then
+			if modeData.shortName and battleLobby == WG.LibLobby.lobby then
 				DelayedCustomModeUpdate(modeData.shortName)
 			end
 			buttonCustom.caption = modeData.name
