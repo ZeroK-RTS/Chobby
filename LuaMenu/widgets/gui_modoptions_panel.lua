@@ -719,8 +719,11 @@ function ModoptionsPanel.LoadModoptions(gameName, newBattleLobby)
 			-- Don't make the functioning of the base game depend on the VFS within
 			-- GetModoptions working correctly.
 			modoptionsCache[gameName] = WG.Chobby.Configuration.gameConfig.defaultModoptions
-		else
+		elseif VFS.HasArchive(gameName) then
 			modoptionsCache[gameName] = WG.Chobby.Configuration:GetModoptions(gameName)
+		else
+			-- Retry when the battle room reports that the download finished.
+			currentGameName = false
 		end
 	end
 
