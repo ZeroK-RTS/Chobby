@@ -869,10 +869,22 @@ function Configuration:GetMinimapImage(mapName)
 	if not self.gameConfig.minimapOverridePath then
 		return LUA_DIRNAME .. "images/minimapNotFound1.png"
 	end
+	local mapItem = WG.FeaturedMaps and WG.FeaturedMaps.Get(mapName)
+	local aspectRatio
+	if mapItem and (mapItem.Width or 0) > 0 and (mapItem.Height or 0) > 0 then
+		aspectRatio = mapItem.Width / mapItem.Height
+	end
 	mapName = string.gsub(mapName, "[^a-zA-Z0-9%-%(%)%.]", "_")
 	local filePath = self.gameConfig.minimapOverridePath .. mapName .. ".jpg"
 	if not self:ImageFileExists(filePath) then
 		filePath = "LuaMenu/Images/Minimaps/" .. mapName .. ".jpg"
+	elseif not aspectRatio and self.gameConfig.minimapThumbnailPath then
+		-- Older bundled previews were stretched twice. Their thumbnails have the original proportions.
+		local thumbnail = self.gameConfig.minimapThumbnailPath .. mapName .. ".png"
+		local size = VFS.FileExists(thumbnail) and gl.TextureInfo(thumbnail)
+		if size and size.xsize > 0 and size.ysize > 0 then
+			aspectRatio = size.xsize / size.ysize
+		end
 	end
 	if WG.WrapperLoopback and WG.WrapperLoopback.DownloadImage and (not self:ImageFileExists(filePath)) then
 		if not self.minimapDownloads[mapName] then
@@ -880,9 +892,9 @@ function Configuration:GetMinimapImage(mapName)
 			WG.WrapperLoopback.DownloadImage({ImageUrl = "https://zero-k.info/Resources/" .. mapName .. ".minimap.jpg", TargetPath = filePath})
 			self.minimapDownloads[mapName] = true
 		end
-		return filePath, true
+		return filePath, true, aspectRatio
 	end
-	return filePath
+	return filePath, nil, aspectRatio
 end
 
 function Configuration:GetModoptions(gameName)

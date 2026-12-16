@@ -195,13 +195,14 @@ local function SetupInfoButtonsPanel(leftInfo, rightInfo, battle, battleID, myUs
 		},
 	}
 
-	local mapImageFile, needDownload = config:GetMinimapImage(battle.mapName)
+	local mapImageFile, needDownload, aspectRatio = config:GetMinimapImage(battle.mapName)
 	local imMinimap = Image:New {
 		x = 0,
 		y = 0,
 		right = 0,
 		bottom = 0,
 		keepAspect = true,
+		aspectRatio = aspectRatio,
 		file = mapImageFile,
 		fallbackFile = config:GetLoadingImage(3),
 		checkFileExists = needDownload,
@@ -572,7 +573,7 @@ local function SetupInfoButtonsPanel(leftInfo, rightInfo, battle, battleID, myUs
 		end
 		if battleInfo.mapName then
 			SetMapName(battleInfo.mapName, mapLinkWidth)
-			imMinimap.file, imMinimap.checkFileExists  = config:GetMinimapImage(battleInfo.mapName)
+			imMinimap.file, imMinimap.checkFileExists, imMinimap.aspectRatio = config:GetMinimapImage(battleInfo.mapName)
 			imMinimap:ResetImageLoadTimer()
 			imMinimap:Invalidate()
 
@@ -1673,13 +1674,14 @@ local function InitializeSetupPage(subPanel, screenHeight, pageConfig, nextPage,
 			parent = subPanel,
 		}
 		if pageConfig.minimap then
-			local mapImageFile, needDownload = Configuration:GetMinimapImage(pageConfig.options[i])
+			local mapImageFile, needDownload, aspectRatio = Configuration:GetMinimapImage(pageConfig.options[i])
 			local imMinimap = Image:New {
 				x = 0,
 				y = 0,
 				right = 0,
 				bottom = 0,
 				keepAspect = true,
+				aspectRatio = aspectRatio,
 				file = mapImageFile,
 				fallbackFile = Configuration:GetLoadingImage(2),
 				checkFileExists = needDownload,
