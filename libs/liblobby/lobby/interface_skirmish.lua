@@ -523,7 +523,7 @@ end
 
 function InterfaceSkirmish:SetBattleStatus(status)
 	self:super("SetBattleStatus", status)
-	if status.isSpectator == false and not status.allyTeam then
+	if status.isSpectator == false and not status.allyNumber then
 		status.allyNumber = 0
 	end
 	self:_OnUpdateUserBattleStatus(self:GetMyUserName(), status)
