@@ -74,6 +74,13 @@ local function UpdateCmdcolors(_, conf)
 	}
 end
 
+local function GetMiddleClickScrollSpeed(middlePan, cameraPan)
+	if cameraPan == 0 then
+		return 0
+	end
+	return middlePan*(-1/200)/cameraPan
+end
+
 local function GetUiScaleParameters()
 	local realWidth, realHeight = Spring.Orig.GetViewSizes()
 	local defaultUiScale = 100
@@ -1096,9 +1103,8 @@ local settingsConfig = {
 					if conf and conf.game_settings then
 						camPan = conf.game_settings.OverheadScrollSpeed or camPan
 					end
-					value = value*(-1/200)
 					return {
-						MiddleClickScrollSpeed = value/camPan,
+						MiddleClickScrollSpeed = GetMiddleClickScrollSpeed(value, camPan),
 					}
 				end,
 			},
@@ -1114,9 +1120,8 @@ local settingsConfig = {
 					if conf and conf.settingsMenuValues then
 						middleScroll = conf.settingsMenuValues.MiddlePanSpeed or middleScroll
 					end
-					middleScroll = middleScroll*(-1/200)
 					return {
-						MiddleClickScrollSpeed = middleScroll/value,
+						MiddleClickScrollSpeed = GetMiddleClickScrollSpeed(middleScroll, value),
 						OverheadScrollSpeed = value,
 						RotOverheadScrollSpeed = value,
 						CamFreeScrollSpeed = value,
