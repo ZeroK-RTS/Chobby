@@ -566,10 +566,11 @@ local function GetMinimapTooltip(mapName, title)
 			minimapTooltip.title = GetTooltipLine(minimapTooltip.mainControl, nil, 2)
 		end
 
-		local mapImageFile, needDownload = Configuration:GetMinimapImage(mapName)
+		local mapImageFile, needDownload, aspectRatio = Configuration:GetMinimapImage(mapName)
 		if minimapTooltip.mainControl:GetChildByName("minimapImageLarge") then
 			local minimapImage = minimapTooltip.mainControl:GetChildByName("minimapImageLarge")
 			minimapImage.checkFileExists = needDownload
+			minimapImage.aspectRatio = aspectRatio
 			minimapImage.file = mapImageFile
 			minimapImage:ResetImageLoadTimer()
 			minimapImage:Invalidate()
@@ -581,6 +582,7 @@ local function GetMinimapTooltip(mapName, title)
 				width = width,
 				height = width,
 				keepAspect = true,
+				aspectRatio = aspectRatio,
 				file = mapImageFile,
 				fallbackFile = Configuration:GetLoadingImage(3),
 				checkFileExists = needDownload,
