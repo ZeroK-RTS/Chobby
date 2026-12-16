@@ -201,7 +201,7 @@ end
 local function SetLobbyFullscreenMode(mode, borderOverride)
 	mode = mode or delayedModeSet
 	borderOverride = borderOverride or delayedBorderOverride
-	if mode == currentMode and (not borderOverride) then
+	if mode == currentMode and mode ~= 5 and (not borderOverride) then
 		if not ((mode == 4 or mode == 6) and ManualBorderlessChange((mode == 4 and "manualBorderless") or "manualWindowed")) then
 			return
 		end
@@ -296,12 +296,8 @@ local function SetLobbyFullscreenMode(mode, borderOverride)
 
 		Spring.SetConfigInt("Fullscreen", 0, false)
 	elseif mode == 5 then -- Manual Fullscreen
-		local resolution
-		if inLobby then
-			resolution = WG.Chobby.Configuration.manualFullscreen.lobby or {}
-		else
-			resolution = WG.Chobby.Configuration.manualFullscreen.game or {}
-		end
+		local target = inLobby and "lobby" or "game"
+		local resolution = borderOverride or Configuration.manualFullscreen[target] or {}
 		Spring.SetConfigInt("XResolution", resolution.width or screenX, false)
 		Spring.SetConfigInt("YResolution", resolution.height or screenY, false)
 		Spring.SetConfigInt("Fullscreen", 1, false)
