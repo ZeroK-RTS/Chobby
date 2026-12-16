@@ -1890,6 +1890,7 @@ function SettingsWindow.GetSettingsString()
 		WriteSetting("WindowPosX", 0)
 		WriteSetting("WindowPosY", 0)
 		WriteSetting("WindowBorderless", 1)
+		WriteSetting("Fullscreen", 0)
 	elseif battleStartDisplay == 2 then -- Window
 		WriteSetting("WindowPosX", 0)
 		WriteSetting("WindowPosY", 80)
@@ -1902,13 +1903,15 @@ function SettingsWindow.GetSettingsString()
 		WriteSetting("YResolution", screenY)
 		WriteSetting("WindowBorderless", 0)
 		WriteSetting("Fullscreen", 1)
-	elseif battleStartDisplay == 4 then -- Manual Borderless
-		local borders = conf.manualBorderless.game or {}
+	elseif battleStartDisplay == 4 or battleStartDisplay == 6 then -- Manual Borderless and windowed
+		local modeName = (battleStartDisplay == 4 and "manualBorderless") or "manualWindowed"
+		local borders = conf[modeName].game or {}
 		WriteSetting("XResolutionWindowed", borders.width or screenX)
 		WriteSetting("YResolutionWindowed", borders.height or screenY)
 		WriteSetting("WindowPosX", borders.x or 0)
 		WriteSetting("WindowPosY", borders.y or 0)
-		WriteSetting("WindowBorderless", 1)
+		WriteSetting("WindowBorderless", (battleStartDisplay == 4 and 1) or 0)
+		WriteSetting("Fullscreen", 0)
 	elseif battleStartDisplay == 5 then -- Manual Fullscreen
 		local resolution = conf.manualFullscreen.game or {}
 		WriteSetting("XResolution", resolution.width or screenX)
