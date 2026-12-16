@@ -156,7 +156,8 @@ local function PopulateCodexTree(parent, codexText, codexImage)
 		objectOverrideFont = WG.Chobby.Configuration:GetFont(BUTTON_FONT),
 		nodes = nodes, --{"wtf", "lololol", {"omg"}},
 	}
-	codexText:SetText("")
+	selectedButton = nil
+	ClearCodexEntry(codexText, codexImage)
 	
 	for i = 1, #nodes do
 		local catID = nodes[i][1]
