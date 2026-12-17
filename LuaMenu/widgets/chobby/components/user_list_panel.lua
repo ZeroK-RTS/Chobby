@@ -104,13 +104,26 @@ function UserListPanel:Update()
 		return
 	end
 
-	self.userPanel:ClearChildren()
 	local users = self:GetUsers()
 
 	table.sort(users, CompareUsers)
 
+	local visible = {}
+	local y = 0
 	for i = 1, #users do
-		self:AddUser(users[i])
+		local userName = users[i]
+		if self:AddUser(userName, y) then
+			visible[userName] = true
+			y = y + self.spacing
+		end
+	end
+
+	-- Rows use absolute positions, so only detach users who left the list.
+	local children = self.userPanel.children
+	for i = #children, 1, -1 do
+		if not visible[children[i].name] then
+			self.userPanel:RemoveChild(children[i])
+		end
 	end
 end
 
@@ -120,7 +133,7 @@ function UserListPanel:UpdateUserCount()
 	end
 end
 
-function UserListPanel:AddUser(userName)
+function UserListPanel:AddUser(userName, y)
 	local userData = lobby:TryGetUser(userName)
 	if not userData then
 		Spring.Echo("User data not found", userName)
@@ -131,8 +144,17 @@ function UserListPanel:AddUser(userName)
 	end
 
 	local userControl = (self.getUserFunction and self.getUserFunction(userName, self.userFuncArg)) or WG.UserHandler.GetChannelUser(userName, self.userFuncArg)
-	userControl:SetPos(nil, #(self.userPanel.children) * self.spacing)
-	self.userPanel:AddChild(userControl)
+	if userControl.y ~= y then
+		userControl:SetPos(nil, y)
+	end
+	local oldControl = self.userPanel.childrenByName[userName]
+	if not Chili.CompareLinks(oldControl, userControl) then
+		if oldControl then
+			self.userPanel:RemoveChild(oldControl)
+		end
+		self.userPanel:AddChild(userControl)
+	end
+	return true
 end
 
 function UserListPanel:Delete()
