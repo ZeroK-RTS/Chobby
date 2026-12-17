@@ -331,26 +331,33 @@ function Console:LoadHistory(numLines)
 		return
 	end
 
-	local logfile = VFS.LoadFile(path)
-	local lineCount = 0
-	for line in lineIterator(logfile) do
-		lineCount = lineCount + 1
+	if numLines <= 0 then
+		return
 	end
 
-	local waitToWrite = lineCount - numLines
-	for line in lineIterator(logfile) do
-		if waitToWrite > 0 then
-			waitToWrite = waitToWrite - 1
-		else
-			line = rtrim(line)
-			local start = string.find(line, "%[")
-			if start then
-				local txt = "\255\128\128\128" .. string.sub(line, start)
-				if self.tbHistory.text == "" then
-					self.tbHistory:SetText(txt)
-				else
-					self.tbHistory:AddLine(txt)
-				end
+	local logfile = VFS.LoadFile(path)
+	-- Find the last requested lines before splitting. A final newline ends
+	-- the last line, so don't count it as an extra empty line.
+	local first = 1
+	for i = #logfile - 1, 1, -1 do
+		if logfile:byte(i) == 10 then
+			numLines = numLines - 1
+			if numLines == 0 then
+				first = i + 1
+				break
+			end
+		end
+	end
+
+	for line in lineIterator(logfile:sub(first)) do
+		line = rtrim(line)
+		local start = string.find(line, "%[")
+		if start then
+			local txt = "\255\128\128\128" .. string.sub(line, start)
+			if self.tbHistory.text == "" then
+				self.tbHistory:SetText(txt)
+			else
+				self.tbHistory:AddLine(txt)
 			end
 		end
 	end
