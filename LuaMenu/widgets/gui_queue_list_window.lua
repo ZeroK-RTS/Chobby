@@ -551,7 +551,7 @@ local function SetupDebriefingTracker(window, offset)
 			return
 		end
 		local iAmMentioned = (string.find(message, lobby:GetMyUserName(), 1, true) and userName ~= lobby:GetMyUserName())
-		debriefingChat.AddMessage(message, userName, msgDate, iAmMentioned and CHAT_MENTION)
+		debriefingChat.AddMessage(message, userName, msgDate, (iAmMentioned and CHAT_MENTION) or nil)
 	end
 	lobby:AddListener("OnSaid", OnSaid)
 
