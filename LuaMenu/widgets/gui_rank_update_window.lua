@@ -108,6 +108,9 @@ local function CreateRankUpdateWindow(oldIcon, newIcon)
 		obj = imRankImage,
 		effect = "rank",
 	})
+	rankUpdateWindow.OnDispose[#rankUpdateWindow.OnDispose + 1] = function()
+		ChiliFX:UnsetEffect({obj = imRankImage})
+	end
 	if Configuration.animate_lobby then
 		WG.LimitFps.ForceRedrawPeriod(8)
 	end
