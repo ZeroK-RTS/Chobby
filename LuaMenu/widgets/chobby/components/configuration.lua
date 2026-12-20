@@ -549,6 +549,10 @@ function Configuration:SetConfigData(data)
 		for name, value in pairs(data.settingsMenuValues) do
 			self:SetSettingsConfigOption(name, value)
 		end
+		-- Saved game_settings from before this option have ReconnectTimeout = 0; apply the option's value.
+		if data.settingsMenuValues.NetworkReconnect == nil and self.settingsMenuValues.NetworkReconnect then
+			self:SetSettingsConfigOption("NetworkReconnect", self.settingsMenuValues.NetworkReconnect)
+		end
 	end
 end
 

@@ -925,6 +925,7 @@ local settingsConfig = {
 					MiddlePanSpeed = 15,
 					CameraPanSpeed = 50,
 					NetworkSettings = "Balanced",
+					NetworkReconnect = "On",
 					SmoothBuffer = "Off",
 				}
 			},
@@ -1161,6 +1162,24 @@ local settingsConfig = {
 				},
 			},
 			{
+				name = "NetworkReconnect",
+				humanName = "Reconnect After Network Change",
+				options = {
+					{
+						name = "On",
+						apply = {
+							ReconnectTimeout = 15,
+						}
+					},
+					{
+						name = "Off",
+						apply = {
+							ReconnectTimeout = 0,
+						}
+					},
+				},
+			},
+			{
 				name = "SmoothBuffer",
 				humanName = "Smooth Buffer",
 				options = {
@@ -1348,6 +1367,7 @@ local settingsDefault = {
 	MiddlePanSpeed = 15,
 	CameraPanSpeed = 50,
 	NetworkSettings = "Balanced",
+	NetworkReconnect = "On",
 	SmoothBuffer = "Off",
 	GcRate = "Recommended",
 	GcTimeMult = "Recommended",
