@@ -73,7 +73,14 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
+local firstActivation = true
+local ingame = false
+
 local function SetTrackVolume(volume)
+	if ingame then
+		-- The sound stream belongs to the game until the menu is active again.
+		return
+	end
 	if volume == 0 then
 		StopTrack()
 		return
@@ -88,9 +95,6 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
-
-local firstActivation = true
-local ingame = false
 
 function widget:Update()
 
