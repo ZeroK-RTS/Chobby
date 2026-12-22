@@ -912,7 +912,15 @@ function Interface:LeaveMatchMaking(queueNamePossiblyList)
 end
 
 function Interface:LeaveMatchMakingAll()
-	return self:LeaveMatchMaking(ShallowCopy(self.joinedQueueList) or {})
+	if self.joinedQueueList and #self.joinedQueueList > 0 then
+		return self:LeaveMatchMaking(ShallowCopy(self.joinedQueueList))
+	end
+	-- The server sends no status when there was nothing to leave, so do not wait for one.
+	local sendData = {
+		Queues = {}
+	}
+	self:_SendCommand("MatchMakerQueueRequest " .. json.encode(sendData))
+	return self
 end
 
 function Interface:AcceptMatchMakingMatch()
