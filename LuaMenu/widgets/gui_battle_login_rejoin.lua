@@ -16,10 +16,27 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
+-- The battle whose game this client is loading or playing.
+local currentGameBattleID
+
 local function DelayedInitialize()
 	local lobby = WG.LibLobby.lobby
 
+	local function OnBattleAboutToStart(listener, battleType, isSpectator)
+		-- Rejoin is only offered to players, and a player starts from inside the room.
+		currentGameBattleID = (not isSpectator) and lobby:GetMyBattleID() or nil
+	end
+
+	local function OnBattleAboutToStartSingleplayer()
+		currentGameBattleID = nil
+	end
+
 	local function OnRejoinOption(listener, battleID)
+		if battleID == currentGameBattleID then
+			-- The lobby reconnected during this game, there is nothing to rejoin.
+			return
+		end
+
 		local function RejoinBattleFunc()
 			lobby:RejoinBattle(battleID)
 		end
@@ -28,6 +45,12 @@ local function DelayedInitialize()
 	end
 
 	lobby:AddListener("OnRejoinOption", OnRejoinOption)
+	lobby:AddListener("OnBattleAboutToStart", OnBattleAboutToStart)
+	WG.LibLobby.localLobby:AddListener("OnBattleAboutToStart", OnBattleAboutToStartSingleplayer)
+end
+
+function widget:ActivateMenu()
+	currentGameBattleID = nil
 end
 
 function widget:Initialize()
