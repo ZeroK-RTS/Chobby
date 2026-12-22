@@ -64,6 +64,7 @@ function Lobby:_Clean()
 	self.loginSent = nil
 	self.myUserName = nil
 	self.myChannels = {}
+	self.channelRejoinSent = {} -- map
 	self.myBattleID = nil
 	self.scriptPassword = nil
 	self.sessionToken = nil

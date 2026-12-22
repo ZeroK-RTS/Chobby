@@ -1521,6 +1521,8 @@ local AUTOHOST_SUPRESSION = {
 	["Sorry, you do not have rights to execute map"] = true,
 }
 
+local ALREADY_IN_CHANNEL = "You are already in this channel"
+
 function Interface:_JoinChannelResponse(data)
 	--{"Channel":{"Users":["GoogleFrog","Test1234"],"ChannelName":"bla","Topic":{"SetBy":"GoogleFrog","SetDate":"2017-02-04T05:45:42.5126703Z","Text":"bla"},"IsDeluge":false},"ChannelName":"bla","Success":true}
 	if data.Success then
@@ -1530,6 +1532,12 @@ function Interface:_JoinChannelResponse(data)
 		if channel and channel.Topic and channel.Topic.Text then
 			self:_OnChannelTopic(data.ChannelName, channel.Topic.SetBy, channel.Topic.SetDate, channel.Topic.Text)
 		end
+	elseif data.Reason == ALREADY_IN_CHANNEL and not self:GetInChannel(data.ChannelName) and not self.channelRejoinSent[data.ChannelName] then
+		-- The server kept us in this channel from a session that this login replaced.
+		-- The refusal has no user list, so leave and join once to receive the channel.
+		self.channelRejoinSent[data.ChannelName] = true
+		self:Leave(data.ChannelName)
+		self:Join(data.ChannelName)
 	end
 end
 Interface.jsonCommands["JoinChannelResponse"] = Interface._JoinChannelResponse
