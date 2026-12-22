@@ -26,6 +26,11 @@ local currentGameName = false
 local hostedModeName
 local wantedGameResponse = false
 
+local SkipType = {
+	subheader = true,
+	separator = true,
+}
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Utility Function
@@ -407,7 +412,14 @@ local function CreateModoptionWindow()
 
 	local tabs = {}
 
+	local sections = 0
+	for _, _ in pairs(modoptionStructure.sections) do
+		sections = sections + 1
+	end
 	local tabWidth = 120
+	if sections > 7 then
+		tabWidth = tabWidth * 7 / sections
+	end
 
 	for key, data in pairs(modoptionStructure.sections) do
 		local caption = modoptionStructure.sectionTitles[data.title] or data.title
@@ -762,17 +774,21 @@ function ModoptionsPanel.LoadModoptions(gameName, newBattleLobby)
 	-- Populate the sections
 	for i = 1, #modoptions do
 		local data = modoptions[i]
-		if data.type == "section" then
-			modoptionStructure.sectionTitles[data.key] = data.name
-		elseif not data.noLobby then
-			if data.section then
-				modoptionStructure.sections[data.section] = modoptionStructure.sections[data.section] or {
-					title = data.section,
-					options = {}
-				}
+		if not SkipType[data.type] then
+			if data.type == "section" then
+				if not data.hidden then
+					modoptionStructure.sectionTitles[data.key] = data.name
+				end
+			elseif not data.noLobby then
+				if data.section then
+					modoptionStructure.sections[data.section] = modoptionStructure.sections[data.section] or {
+						title = data.section,
+						options = {}
+					}
 
-				local options = modoptionStructure.sections[data.section].options
-				options[#options + 1] = data
+					local options = modoptionStructure.sections[data.section].options
+					options[#options + 1] = data
+				end
 			end
 		end
 	end
