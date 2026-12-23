@@ -2411,7 +2411,18 @@ function widget:Initialize()
 	CHOBBY_DIR = LUA_DIRNAME .. "widgets/chobby/"
 	VFS.Include(LUA_DIRNAME .. "widgets/chobby/headers/exports.lua", nil, VFS.RAW_FIRST)
 
-	local function downloadFinished()
+	local function downloadFinished(_, downloadID, name, fileType)
+		if name and battleLobby and battleLobby.name == "singleplayer" and fileType == "game" then
+			local myBattleID = battleLobby:GetMyBattleID()
+			local battle = myBattleID and battleLobby:GetBattle(myBattleID)
+			if battle and battle.gameName == name and not VFS.HasArchive(name) and VFS.GetNameFromRapidTag then
+				local resolvedName = VFS.GetNameFromRapidTag(name)
+				if resolvedName and resolvedName ~= "" and resolvedName ~= name and VFS.HasArchive(resolvedName) then
+					battleLobby:SelectGame(resolvedName)
+					return
+				end
+			end
+		end
 		UpdateArchiveStatus(true)
 	end
 	WG.DownloadHandler.AddListener("DownloadFinished", downloadFinished)

@@ -450,8 +450,14 @@ function InterfaceSkirmish:SelectMap(mapName)
 end
 
 function InterfaceSkirmish:SelectGame(gameName, force, isRapid)
+	if type(gameName) ~= "string" or gameName == "" then
+		return self
+	end
 	if isRapid and VFS.GetNameFromRapidTag then
-		gameName = VFS.GetNameFromRapidTag(gameName)
+		local resolvedName = VFS.GetNameFromRapidTag(gameName)
+		if resolvedName and resolvedName ~= "" and VFS.HasArchive(resolvedName) then
+			gameName = resolvedName
+		end
 	end
 	self:_OnUpdateBattleInfo(self:GetMyBattleID(), {
 		gameName = gameName,
