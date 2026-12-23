@@ -63,6 +63,7 @@ function InterfaceSkirmish:_StartScript(gameName, mapName, playerName, friendLis
 	local players = {}
 	local playerCount = 0
 	local maxAllyTeamID = -1
+	local humanAllyTeams = {}
 	local ais = {}
 	local aiCount = 0
 
@@ -102,6 +103,7 @@ function InterfaceSkirmish:_StartScript(gameName, mapName, playerName, friendLis
 					RgbColor = getTeamColor(userName),
 				}
 				maxAllyTeamID = math.max(maxAllyTeamID, data.allyNumber)
+				humanAllyTeams[data.allyNumber] = true
 				teamCount = teamCount + 1
 			end
 			playerCount = playerCount + 1
@@ -141,6 +143,14 @@ function InterfaceSkirmish:_StartScript(gameName, mapName, playerName, friendLis
 		chickenName = self.modoptions.chickenailevel
 	end
 
+	-- Map experimental ai_avoid_player_base modoption to CircuitAI's native ally_base range
+	local CIRCUIT_ALLY_BASE_RANGE = {
+		factories = 576,
+		territory = 576,
+		wide = 768,
+	}
+	local circuitAllyBaseRange = self.modoptions and CIRCUIT_ALLY_BASE_RANGE[self.modoptions.ai_avoid_player_base]
+
 	-- Add the AIs
 	local chickenAdded = false
 	for userName, data in pairs(self.userBattleStatus) do
@@ -159,6 +169,12 @@ function InterfaceSkirmish:_StartScript(gameName, mapName, playerName, friendLis
 					}
 					chickenAdded = true
 				else
+					local aiOptions
+					if circuitAllyBaseRange and humanAllyTeams[data.allyNumber] and string.find(data.aiLib, "Circuit") then
+						aiOptions = {
+							ally_base = circuitAllyBaseRange,
+						}
+					end
 					ais[aiCount] = {
 						Name = userName,
 						Team = teamCount,
@@ -166,6 +182,7 @@ function InterfaceSkirmish:_StartScript(gameName, mapName, playerName, friendLis
 						ShortName = data.aiLib,
 						Version = data.aiVersion,
 						Host = 0,
+						Options = aiOptions,
 					}
 				end
 
