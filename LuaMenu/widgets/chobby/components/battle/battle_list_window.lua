@@ -1011,12 +1011,11 @@ function BattleListWindow:OpenHostWindow()
 				-- This asks infra to redownload and apply the custom mode, hopefully solving version issues.
 				WG.ModoptionsPanel.UpdateCustomMode(modeData.shortName, true)
 			end
-			lobby:HostBattle(gameNameEdit.text, (string.len(passwordEdit.text) > 0) and passwordEdit.text, 
+			local modeGame = WG.ModoptionsPanel.GetCustomModeGame(modeData)
+			lobby:HostBattle(gameNameEdit.text, (string.len(passwordEdit.text) > 0) and passwordEdit.text,
 				modeData.roomType or "Custom",
 				modeData.map,
-				modeData.game,
-				--modeData.game or (modeData.rapidTag and VFS.GetNameFromRapidTag and VFS.GetNameFromRapidTag(modeData.rapidTag)),
-				--VFS.GetNameFromRapidTag returns very old versions sometimes.
+				modeGame,
 				modeData.options
 			)
 		else

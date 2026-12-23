@@ -320,48 +320,103 @@ end
 --------------------------------------------------------------------------------
 -- Game Mode Handler
 
+local function GetCustomModeGame(modeData)
+	if not modeData then
+		return nil, false
+	end
+	if type(modeData.rapidTag) == "string" and modeData.rapidTag ~= "" then
+		return modeData.rapidTag, true
+	end
+	if type(modeData.game) == "string" and modeData.game ~= "" then
+		return modeData.game, false
+	end
+	return nil, false
+end
+
+local function OptionsEqual(a, b)
+	if a == b then
+		return true
+	end
+	if a == nil then
+		return type(b) == "table" and next(b) == nil
+	end
+	if b == nil then
+		return type(a) == "table" and next(a) == nil
+	end
+	if type(a) ~= "table" or type(b) ~= "table" then
+		return false
+	end
+	for k, v in pairs(a) do
+		if b[k] ~= v then
+			return false
+		end
+	end
+	for k, v in pairs(b) do
+		if a[k] ~= v then
+			return false
+		end
+	end
+	return true
+end
+
+local function CustomModesMatch(a, b)
+	return a.shortName == b.shortName
+		and a.name == b.name
+		and a.game == b.game
+		and a.rapidTag == b.rapidTag
+		and a.roomType == b.roomType
+		and a.map == b.map
+		and OptionsEqual(a.options, b.options)
+end
+
 local function OnCustomGameMode(_, shortName, displayName, gameModeJson)
 	if not (shortName and displayName and gameModeJson) then
 		Spring.Echo("Missing shortName", shortName)
 		Spring.Echo("Missing displayName", displayName)
 		Spring.Echo("Missing gameModeJson", gameModeJson)
+		if hostedModeName and hostedModeName == shortName then
+			hostedModeName = false
+		end
 		return
 	end
-	
+
 	local fileName = "CustomModes/" .. shortName .. ".json"
-	local modeDataOld = Spring.Utilities.json.loadFile(fileName)
-	local modeData = Spring.Utilities.json.decode(gameModeJson)
-	Spring.Utilities.TableEcho(modeData, "modeData")
-	
-	if hostedModeName and modeDataOld
-			and modeDataOld.shortName == modeData.shortName
-			and modeDataOld.name == modeData.name
-			and modeDataOld.game == modeData.game
-			and modeDataOld.map == modeData.map then
-		-- The mode is already being hosted and the version matches (name should be updated),
-		-- so don't rehost.
-		hostedModeName = false
+	local modeDataOld, oldSuccess = Spring.Utilities.json.loadFile(fileName)
+	local decodeSuccess, modeData = pcall(Spring.Utilities.json.decode, gameModeJson)
+	if not (decodeSuccess and type(modeData) == "table") then
+		Spring.Echo("Error decoding custom mode JSON", shortName)
+		if hostedModeName == shortName then
+			hostedModeName = false
+		end
 		return
 	end
-	hostedModeName = false
-	
+	Spring.Utilities.TableEcho(modeData, "modeData")
+
+	if hostedModeName == shortName then
+		hostedModeName = false
+		if oldSuccess and CustomModesMatch(modeDataOld, modeData) then
+			-- The mode is already being hosted and the version matches,
+			-- so don't rehost or re-apply.
+			return
+		end
+	end
+
 	-- Write (or overwrite) the mode json locally.
+	Spring.CreateDir("CustomModes")
 	local modeFile, errorMessage = io.open(fileName, 'w')
 	if not modeFile then
-		Spring.Echo("Error writing file", fileName)
+		Spring.Echo("Error writing file", fileName, errorMessage)
 		return
 	end
 	modeFile:write(gameModeJson)
 	modeFile:close()
-	
+
 	-- Host or change the room to match the mode.
 	local lobby = WG.LibLobby.lobby
+	local modeGame, isRapid = GetCustomModeGame(modeData)
 	if lobby:GetMyBattleID() then
-		if modeData.game then
-			lobby:SelectGame(modeData.game, true)
-		end
-		if modeData.rapidTag then
-			lobby:SelectGame(modeData.rapidTag, true, true)
+		if modeGame then
+			lobby:SelectGame(modeGame, true, isRapid)
 		end
 		if modeData.roomType then
 			lobby:SetBattleType(modeData.roomType)
@@ -377,7 +432,7 @@ local function OnCustomGameMode(_, shortName, displayName, gameModeJson)
 			(lobby:GetMyUserName() or "Player") .. "'s Battle", nil,
 			modeData.roomType or "Custom",
 			modeData.map,
-			modeData.game,
+			modeGame,
 			modeData.options
 		)
 	end
@@ -386,6 +441,7 @@ end
 local function DelayedCustomModeUpdate(modeName)
 	local lobby = WG.LibLobby.lobby
 	local function ModeUpdate()
+		hostedModeName = modeName
 		lobby:GetCustomGameMode(modeName)
 	end
 	WG.Delay(ModeUpdate, 3)
@@ -484,6 +540,7 @@ local function CreateModoptionWindow()
 		local function SetGameSucess(name)
 			buttonMods.caption = name
 			modSelection = name
+			isRapid = false
 		end
 
 		local Configuration = WG.Chobby.Configuration
@@ -502,13 +559,10 @@ local function CreateModoptionWindow()
 			if modeData.map then
 				mapSelection = modeData.map
 			end
-			if modeData.game then
-				modSelection = modeData.game
-				isRapid = false
-			end
-			if modeData.rapidTag then
-				modSelection = modeData.rapidTag
-				isRapid = true
+			local modeGame, modeIsRapid = GetCustomModeGame(modeData)
+			if modeGame then
+				modSelection = modeGame
+				isRapid = modeIsRapid
 			end
 			if modeData.roomType then
 				typeSelection = modeData.roomType
@@ -544,11 +598,12 @@ local function CreateModoptionWindow()
 			UpdateControlValue(key, value)
 		end
 		localModoptions = {}
-		
+
 		mapSelection = false
 		modSelection = false
-		tpyeSelection = false
-		
+		isRapid = false
+		typeSelection = false
+
 		buttonCustom.caption = i18n("select_custom_mode")
 		if buttonMods then
 			buttonMods.caption = i18n("select_mod")
@@ -818,6 +873,10 @@ function ModoptionsPanel.GetModoptionsControl()
 		modoptionsDisplay.Update()
 	end
 	return modoptionsDisplay.GetControl()
+end
+
+function ModoptionsPanel.GetCustomModeGame(modeData)
+	return GetCustomModeGame(modeData)
 end
 
 function ModoptionsPanel.GetCustomModes(modeList, excludeHostMenuHide)
