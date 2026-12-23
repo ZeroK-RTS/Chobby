@@ -1459,6 +1459,7 @@ function Interface:_BattleUpdate(data)
 		disallowCustomTeams = header.Mode and (header.Mode ~= 0),
 		disallowBots = header.Mode and (header.Mode ~= 5 and header.Mode ~= 0),
 		isMatchMaker = header.IsMatchMaker,
+		timeQueueEnabled = header.TimeQueueEnabled,
 	}
 
 	self:_OnUpdateBattleInfo(header.BattleID, battleInfo)

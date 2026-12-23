@@ -735,7 +735,7 @@ function Lobby:_OnBattleOpened(battleID, battle)
 		disallowCustomTeams = battle.disallowCustomTeams,
 		disallowBots = battle.disallowBots,
 		isMatchMaker = battle.isMatchMaker,
-		timeQueueEnabled = battle.TimeQueueEnabled,
+		timeQueueEnabled = battle.timeQueueEnabled,
 	}
 	self.battleCount = self.battleCount + 1
 
@@ -845,6 +845,9 @@ function Lobby:_OnLeftBattle(battleID, userName)
 	self:_CallListeners("OnUpdateUserStatus", userName, {battleID = false})
 
 	self:_CallListeners("OnLeftBattle", battleID, userName)
+	if battleID and battleID == self.myBattleID then
+		self.userBattleStatus[userName] = nil
+	end
 end
 
 -- spectatorCount, locked, mapHash, mapName, engineVersion, runningSince, gameName, battleMode, disallowCustomTeams, disallowBots, isMatchMaker, maxPlayers, title, playerCount, passworded
