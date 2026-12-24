@@ -264,14 +264,25 @@ end
 --------------------------------------------------------------------------------
 -- Components
 
+local function GetModuleTooltip(moduleName)
+	local commConfig = WG.Chobby.Configuration.campaignConfig.commConfig
+	local moduleData = commConfig.moduleDefs[commConfig.moduleDefNames[moduleName]]
+
+	local limit = select(2, WG.CampaignData.GetModuleIsUnlocked(moduleName))
+	local countText = " Limit: " .. (limit or "0")
+	if limit then
+		local used = WG.CampaignData.GetCommanderModuleCounts()[moduleName] or 0
+		countText = countText .. ", remaining: " .. math.max(0, limit - used)
+	end
+	return (string.gsub(moduleData.description, "_COUNT_", countText))
+end
+
 local function GetModuleButton(parentControl, ClickFunc, moduleName, level, slot, position, hightlightEmpty)
 	local Configuration = WG.Chobby.Configuration
 	local moduleDefs = Configuration.campaignConfig.commConfig.moduleDefs
 	local moduleDefNames = Configuration.campaignConfig.commConfig.moduleDefNames
 
 	local moduleData = moduleDefs[moduleDefNames[moduleName]]
-
-	local count = select(2,  WG.CampaignData.GetModuleIsUnlocked(moduleName))
 
 	local button = Button:New{
 		x = 5,
@@ -285,7 +296,12 @@ local function GetModuleButton(parentControl, ClickFunc, moduleName, level, slot
 				ClickFunc(self, moduleName, level, slot)
 			end
 		},
-		tooltip = string.gsub(moduleData.description, "_COUNT_", " Limit: " .. (count or "0")),
+		OnMouseOver = {
+			function(self)
+				-- The remaining copies also change when another slot is edited.
+				self.tooltip = GetModuleTooltip(moduleName)
+			end
+		},
 		parent = parentControl
 	}
 
@@ -327,15 +343,13 @@ local function GetModuleButton(parentControl, ClickFunc, moduleName, level, slot
 
 	local externalFunctions = {}
 	function externalFunctions.SetModuleName(newModuleName)
-		newCount = select(2,  WG.CampaignData.GetModuleIsUnlocked(newModuleName))
-		if newCount == count and newModuleName == moduleName then
+		if newModuleName == moduleName then
 			return
 		end
-		count = newCount
 		moduleName = newModuleName
 		moduleData = moduleDefs[moduleDefNames[moduleName]]
 
-		button.tooltip = string.gsub(moduleData.description, "_COUNT_", " Limit: " .. (count or "0"))
+		button.tooltip = GetModuleTooltip(moduleName)
 		button:Invalidate()
 		nameBox:SetText(((hightlightEmpty and moduleData.emptyModule and Configuration:GetHighlightedColor()) or "") .. moduleData.humanName)
 		UpdateNameBoxPosition()
