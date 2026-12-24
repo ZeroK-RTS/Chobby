@@ -26,6 +26,7 @@ local removedDownloads = {}
 local requestUpdate = false
 
 local USE_WRAPPER_DOWNLOAD = true
+local ABORT_TIMEOUT = 3 -- Seconds
 
 -- Wrapper types are RAPID, MAP, MISSION, DEMO, ENGINE, NOTKNOWN
 local typeMap = {
@@ -264,9 +265,17 @@ function externalFunctions.CancelDownload(name, fileType)
 		return false
 	end
 
-	if downloadQueue[index].active then
+	local download = downloadQueue[index]
+	if download.active then
 		if USE_WRAPPER_DOWNLOAD and WG.WrapperLoopback and WG.WrapperLoopback.AbortDownload then
 			WG.WrapperLoopback.AbortDownload(name, typeMap[fileType])
+			-- The wrapper does not answer if it has lost the download, which would block the queue.
+			WG.Delay(function()
+				local newIndex = GetDownloadIndex(downloadQueue, name, fileType)
+				if newIndex and downloadQueue[newIndex] == download then
+					RemoveDownload(name, fileType, true, "cancel")
+				end
+			end, ABORT_TIMEOUT)
 		end
 		return
 	end
