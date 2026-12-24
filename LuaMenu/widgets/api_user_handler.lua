@@ -790,10 +790,11 @@ local function GetUserControls(userName, opts)
 			local truncatedName = StringUtilities.GetTruncatedStringWithDotDot(userName, userControls.tbName.font, maxWidth)
 			userControls.tbName:SetText(truncatedName)
 
-			offset = userNameStart + userControls.tbName.font:GetTextWidth(userControls.tbName.text) + 3
+			userControls.nameActualLength = userControls.tbName.font:GetTextWidth(userControls.tbName.text)
 			if userControls.imTeamColor then
-				offset = offset + 25
+				userControls.nameActualLength = userControls.nameActualLength + 25
 			end
+			offset = userNameStart + userControls.nameActualLength + 3
 			if userControls.statusImages then
 				for i = 1, #userControls.statusImages do
 					userControls.statusImages[i]:SetPos(offset)
