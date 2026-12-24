@@ -143,13 +143,17 @@ function InterfaceSkirmish:_StartScript(gameName, mapName, playerName, friendLis
 		chickenName = self.modoptions.chickenailevel
 	end
 
-	-- Map experimental ai_avoid_player_base modoption to CircuitAI's native ally_base range
+	-- Map ai_avoid_player_base modoption to CircuitAI's native ally_base range
 	local CIRCUIT_ALLY_BASE_RANGE = {
+		auto = 576,
 		factories = 576,
 		territory = 576,
 		wide = 768,
 	}
-	local circuitAllyBaseRange = self.modoptions and CIRCUIT_ALLY_BASE_RANGE[self.modoptions.ai_avoid_player_base]
+	local avoidMode = (self.modoptions and self.modoptions.ai_avoid_player_base) or "auto"
+	local battleID = self.modoptions and self.modoptions.singleplayercampaignbattleid
+	local isCampaign = battleID and battleID ~= "" and battleID ~= "-1"
+	local circuitAllyBaseRange = (not (avoidMode == "auto" and isCampaign)) and CIRCUIT_ALLY_BASE_RANGE[avoidMode] or nil
 
 	-- Add the AIs
 	local chickenAdded = false
