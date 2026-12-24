@@ -998,6 +998,11 @@ local function UpdateLobbyTimeout()
 
 	if (Spring.DiffTimers(Spring.GetTimer(), lobbyTimeoutTime) or 0) > logoutTime then
 		Spring.Echo("Lost connection - Automatic logout.")
+		Chotify:Post({
+			title = "Connection Lost",
+			body = "You were logged out because the connection to the lobby server was lost.",
+			time = 30,
+		})
 		WG.Chobby.interfaceRoot.CleanMultiplayerState()
 		WG.LibLobby.lobby:Disconnect()
 		WG.Delay(TryLogin, 2 + math.random()*60)
