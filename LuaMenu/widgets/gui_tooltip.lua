@@ -79,6 +79,11 @@ local function InitWindow()
 		}
 	}
 
+	-- The tooltip can cover the cursor. It must not take the hover from the control it describes.
+	function tipWindow:HitTest(x, y)
+		return false
+	end
+
 	tipWindow:Hide()
 end
 
