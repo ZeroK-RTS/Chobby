@@ -6,6 +6,7 @@ function Console:init(channelName, sendMessageListener, noHistoryLoad, onResizeF
 	self.dateFormat = "%H:%M"
 
 	self.channelName = channelName
+	self.isBattleChat = isBattleChat
 
 	local onResize
 	if onResizeFunc then
@@ -159,12 +160,31 @@ function Console:Autocomplete(textSoFar)
 			return
 		end
 
+		local lowerSubword = self.subword:lower()
 		local users = lobby:GetUsers()
 		for name, _ in pairs(users) do
-			if name:starts(self.subword) then
-				self.suggestions[#self.suggestions + 1] = string.sub(name, length + 1)
+			if name:lower():starts(lowerSubword) then
+				self.suggestions[#self.suggestions + 1] = name
 			end
 		end
+
+		-- Suggest people in this battle or channel first
+		local chatRoom
+		if self.isBattleChat then
+			chatRoom = lobby:GetBattle(lobby:GetMyBattleID())
+		else
+			chatRoom = lobby:GetChannel(self.channelName)
+		end
+		local isHere = {}
+		for _, name in pairs((chatRoom and chatRoom.users) or {}) do
+			isHere[name] = true
+		end
+		table.sort(self.suggestions, function(a, b)
+			if isHere[a] ~= isHere[b] then
+				return isHere[a] or false
+			end
+			return a:lower() < b:lower()
+		end)
 	end
 
 	if #self.suggestions == 0 then
@@ -176,7 +196,7 @@ function Console:Autocomplete(textSoFar)
 		self.suggestion = 1
 	end
 
-	self.ebInputText.selStart = self.unmodifiedLength + 1
+	self.ebInputText.selStart = self.unmodifiedLength - string.len(self.subword) + 1
 	self.ebInputText.selEnd = string.len(textSoFar) + 1
 	self.ebInputText:ClearSelected()
 
