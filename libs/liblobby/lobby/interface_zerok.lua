@@ -708,6 +708,7 @@ function Interface:SetModOptions(data)
 end
 
 function Interface:StartBattle()
+	local myBattle = self:GetBattle(self:GetMyBattleID())
 	if myBattle and (myBattle.founder == self:GetMyUserName()) then
 		self:SayBattle("!start")
 		return self
