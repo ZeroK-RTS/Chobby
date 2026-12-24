@@ -153,7 +153,10 @@ local function LoadGameByFilename(filename)
 		return
 	end
 
-	local game = saveData.gameName .. " " .. saveData.gameVersion
+	local game = saveData.gameName
+	if saveData.gameVersion ~= "" then
+		game = game .. " " .. saveData.gameVersion
+	end
 	local map = saveData.map
 	local hasGame = true
 
