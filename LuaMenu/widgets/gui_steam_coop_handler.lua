@@ -447,6 +447,11 @@ function SteamCoopHandler.AttemptGameStart(gameType, gameName, mapName, scriptTa
 					SpringSettings = WG.SettingsWindow.GetSettingsString(),
 				}
 				WG.WrapperLoopback.StartNewSpring(params)
+				Chotify:Post({
+					title = "Starting Replay",
+					body = "The replay opens in a new window. Its engine version is downloaded first if you do not have it.",
+					time = 15,
+				})
 				return
 			end
 
