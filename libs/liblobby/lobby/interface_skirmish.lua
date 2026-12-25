@@ -51,6 +51,12 @@ function InterfaceSkirmish:MakeScriptTXT(script)
 	return self:FixScript(str)
 end
 
+local function UseNewSpring()
+	return WG.Chobby.Configuration.multiplayerLaunchNewSpring
+		and WG.WrapperLoopback and WG.WrapperLoopback.StartNewSpring
+		and WG.SettingsWindow and WG.SettingsWindow.GetSettingsString
+end
+
 function InterfaceSkirmish:_StartScript(gameName, mapName, playerName, friendList, friendsReplaceAI, hostPort)
 	if not self.startAllowed then
 		Spring.Echo("Start blocked due to recent start")
@@ -268,17 +274,14 @@ function InterfaceSkirmish:_StartScript(gameName, mapName, playerName, friendLis
 	--scriptFile:write(scriptTxt)
 	--scriptFile:close()
 
-	local Config = WG.Chobby.Configuration
-	if Config.multiplayerLaunchNewSpring then
-		if WG.WrapperLoopback and WG.WrapperLoopback.StartNewSpring and WG.SettingsWindow and WG.SettingsWindow.GetSettingsString then
-			local params = {
-				StartScriptContent = scriptTxt,
-				Engine = Config:GetTruncatedEngineVersion(),
-				SpringSettings = WG.SettingsWindow.GetSettingsString(),
-			}
-			WG.WrapperLoopback.StartNewSpring(params)
-			return
-		end
+	if UseNewSpring() then
+		local params = {
+			StartScriptContent = scriptTxt,
+			Engine = WG.Chobby.Configuration:GetTruncatedEngineVersion(),
+			SpringSettings = WG.SettingsWindow.GetSettingsString(),
+		}
+		WG.WrapperLoopback.StartNewSpring(params)
+		return
 	end
 
 	local function ResetAllowStart()
@@ -434,7 +437,10 @@ function InterfaceSkirmish:StartBattle(gameType, myName, friendList, friendsRepl
 		return self
 	end
 
-	self:_CallListeners("OnBattleAboutToStart", gameType, battle.gameName, battle.mapName)
+	-- A game in its own window leaves this one in the menu.
+	if not UseNewSpring() then
+		self:_CallListeners("OnBattleAboutToStart", gameType, battle.gameName, battle.mapName)
+	end
 	self:_OnSaidBattleEx("Battle", "about to start", battle.gameName, battle.mapName, myName)
 	local function DelayedStart()
 		self:_StartScript(battle.gameName, battle.mapName, myName, friendList, friendsReplaceAI, hostPort)
