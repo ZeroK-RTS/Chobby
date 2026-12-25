@@ -268,6 +268,7 @@ function externalFunctions.CancelDownload(name, fileType)
 	local download = downloadQueue[index]
 	if download.active then
 		if USE_WRAPPER_DOWNLOAD and WG.WrapperLoopback and WG.WrapperLoopback.AbortDownload then
+			download.cancelRequested = true
 			WG.WrapperLoopback.AbortDownload(name, typeMap[fileType])
 			-- The wrapper does not answer if it has lost the download, which would block the queue.
 			WG.Delay(function()
@@ -332,6 +333,14 @@ function wrapperFunctions.DownloadFinished(name, fileType, success, aborted)
 	if fileType then
 		if not VFS.HasArchive(name) then
 			VFS.ScanAllDirs() -- Find downloaded file (if it exists).
+		end
+		if aborted then
+			-- The wrapper answers a cancelled attempt when its request returns, which can be after the
+			-- download was removed here and queued again. That answer is not for the new entry.
+			local index = GetDownloadIndex(downloadQueue, name, fileType)
+			if index and not downloadQueue[index].cancelRequested then
+				return
+			end
 		end
 		local possiblyRetry = not success and not aborted
 		if not (possiblyRetry and RetryDownload(name, fileType)) then
