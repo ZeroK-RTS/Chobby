@@ -154,6 +154,7 @@ function EditBox:SetText(newtext)
 	end
 	self.text = newtext
 	self.cursor = 1
+	self.cursorY = 1
 	self.physicalCursor = 1
 	self.offset = 0
 	self.selStart = nil
@@ -357,6 +358,8 @@ function EditBox:AddLine(text, tooltips, OnTextClick)
 		self.physicalLines = {}
 		
 		self.forgetMouseMove = true
+		self.cursor = 1
+		self.cursorY = 1
 		self.selStart = nil
 		self.selStartY = nil
 		self.selEnd = nil
