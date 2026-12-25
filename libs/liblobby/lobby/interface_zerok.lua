@@ -11,6 +11,8 @@ Interface.jsonCommands = {}
 -- define command format with pattern (regex)
 Interface.commandPattern = {}
 
+local REJOIN_REPEAT_TIME = 3 -- seconds
+
 -------------------------------------------------
 -- Initialization
 -------------------------------------------------
@@ -533,6 +535,14 @@ function Interface:HostBattle(battleTitle, password, modeName, mapName, gameName
 end
 
 function Interface:RejoinBattle(battleID)
+	-- A second request would load the same game again.
+	if battleID == self.lastRejoinBattleID and os.clock() - self.lastRejoinTime < REJOIN_REPEAT_TIME then
+		Spring.Echo("Rejoin blocked due to recent rejoin")
+		return self
+	end
+	self.lastRejoinBattleID = battleID
+	self.lastRejoinTime = os.clock()
+
 	local sendData = {
 		BattleID = battleID,
 	}
