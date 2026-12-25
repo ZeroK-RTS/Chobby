@@ -77,8 +77,9 @@ local firstActivation = true
 local ingame = false
 
 local function SetTrackVolume(volume)
-	if ingame then
+	if ingame and Spring.GetGameName() ~= "" then
 		-- The sound stream belongs to the game until the menu is active again.
+		-- A game launched in a separate engine leaves the stream with the menu.
 		return
 	end
 	if volume == 0 then
