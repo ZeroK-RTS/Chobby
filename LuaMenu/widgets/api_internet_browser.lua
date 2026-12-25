@@ -48,6 +48,17 @@ local function NeedLogin(urlString)
 	return (not token)
 end
 
+local function ApplyUserIDandName(urlString)
+	local myInfo = WG.LibLobby.lobby:GetMyInfo() or {}
+	if myInfo.accountID then
+		urlString = string.gsub(urlString, "_USER_ID_", myInfo.accountID)
+	end
+	if myInfo.userName then
+		urlString = string.gsub(urlString, "_USER_NAME_", myInfo.userName)
+	end
+	return urlString
+end
+
 local function ApplySessionToken(urlString, requireToken, applyUserIDandName)
 	local isWiki = string.find(urlString, "/mediawiki/")
 	if (not IsZkSiteUrl(urlString)) or isWiki then
@@ -64,13 +75,7 @@ local function ApplySessionToken(urlString, requireToken, applyUserIDandName)
 	end
 	
 	if applyUserIDandName then
-		local myInfo = lobby:GetMyInfo()
-		if myInfo.accountID then
-			urlString = string.gsub(urlString, "_USER_ID_", myInfo.accountID)
-		end
-		if myInfo.userName then
-			urlString = string.gsub(urlString, "_USER_NAME_", myInfo.userName)
-		end
+		urlString = ApplyUserIDandName(urlString)
 	end
 	
 	local alreadyAddedPos = string.find(urlString, "%?asmallcake=")
@@ -120,8 +125,10 @@ function BrowserHandler.OpenUrl(rawUrlString, requireLogin, applyUserIDandName)
 			end
 		end
 	else
-		Spring.SetClipboard(rawUrlString)
-		WG.TooltipHandler.TooltipOverride("URL copied " .. rawUrlString, 1)
+		-- The copied link gets the player's ID and name, but no session token.
+		local copyUrl = (applyUserIDandName and ApplyUserIDandName(rawUrlString)) or rawUrlString
+		Spring.SetClipboard(copyUrl)
+		WG.TooltipHandler.TooltipOverride("URL copied " .. copyUrl, 1)
 	end
 end
 
