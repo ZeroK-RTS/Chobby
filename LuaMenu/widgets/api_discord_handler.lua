@@ -132,6 +132,9 @@ end
 local DiscordHandler = {}
 
 function DiscordHandler.SetIngameInfo(data)
+	if WG.WrapperLoopback == nil or WG.WrapperLoopback.DiscordUpdatePresence == nil then
+		return
+	end
 	UpdateIngameString(data)
 end
 
