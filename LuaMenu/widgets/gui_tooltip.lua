@@ -647,7 +647,9 @@ local function GetUserTooltip(userName, userInfo, userBattleInfo, inBattleroom)
 		userTooltip.friendIgnore.Update(
 			offset,
 			userInfo.isIgnored and "Ignored" or "Friend",
-			userInfo.isIgnored and IMAGE_MUTE or IMAGE_FRIEND
+			userInfo.isIgnored and IMAGE_MUTE or IMAGE_FRIEND,
+			userInfo.isIgnored and Configuration:GetIgnoredUserNameColor(),
+			"tooltip_ignored"
 		)
 		offset = offset + 20
 	elseif userTooltip.friendIgnore then
@@ -695,6 +697,25 @@ local function GetUserTooltip(userName, userInfo, userBattleInfo, inBattleroom)
 		offset = offset + 20
 	elseif userTooltip.moderator then
 		userTooltip.moderator:Hide()
+	end
+
+	-- Room founder
+	local battle = userInfo.battleID and lobby:GetBattle(userInfo.battleID)
+	if battle and battle.founder == userName then
+		if not userTooltip.founder then
+			userTooltip.founder = GetTooltipLine(userTooltip.mainControl, true)
+			userTooltip.founder.Update(
+				offset,
+				"Room founder",
+				IMAGE_BATTLE,
+				Configuration:GetFounderColor(),
+				"tooltip_founder"
+			)
+		end
+		userTooltip.founder.UpdatePosition(offset)
+		offset = offset + 20
+	elseif userTooltip.founder then
+		userTooltip.founder:Hide()
 	end
 
 	-- Level
