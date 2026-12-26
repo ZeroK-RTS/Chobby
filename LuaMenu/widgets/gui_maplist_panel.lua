@@ -252,7 +252,11 @@ local function InitializeControls()
 	local mapList = WG.Chobby.SortableList(listHolder, headings, 60, 1, true, false, ItemInFilter)
 
 	local featuredMapIndex = 1
+	local disposed = false
 	local function AddTheNextBatchOfMaps()
+		if disposed then
+			return
+		end
 		local mapItems = {}
 		local control, sortData
 		for i = 1, loadRate do
@@ -386,6 +390,12 @@ local function InitializeControls()
 		end
 	end
 
+	function externalFunctions.Dispose()
+		disposed = true -- Stops the rows that are still being added.
+		mapList:unregister() -- Otherwise the list of components keeps it and its rows.
+		mapListWindow:Dispose()
+	end
+
 	return externalFunctions
 end
 
@@ -401,15 +411,13 @@ function MapListPanel.Show(newLobby, zoomToMap)
 	local Configuration = WG.Chobby.Configuration
 	if (oldOnlyFeaturedMaps ~= Configuration.onlyShowFeaturedMaps) or not mapListWindow then
 		oldOnlyFeaturedMaps = Configuration.onlyShowFeaturedMaps
+		if mapListWindow then
+			-- The list for the other setting. It is closed, or the map button could not have been clicked.
+			mapListWindow.Dispose()
+		end
 		mapListWindow = InitializeControls()
 	end
 	mapListWindow.Show(zoomToMap)
-end
-
-function MapListPanel.Preload()
-	if not mapListWindow then
-		mapListWindow = InitializeControls()
-	end
 end
 
 --------------------------------------------------------------------------------
