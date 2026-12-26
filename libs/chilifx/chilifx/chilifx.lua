@@ -289,14 +289,18 @@ end
 function ChiliFX:UnsetEffect(opts)
     local obj        = opts.obj    -- chili object
 
-    if not self.enabled then
+    local effect = self.activeEffects[obj]
+    if not effect then
         return
     end
 
-    obj.DrawControl = self.activeEffects[obj].DrawControl
-    if self.activeEffects[obj].after then self.activeEffects[obj].after() end
-
+    obj.DrawControl = effect.DrawControl
+    if effect.dlist then
+        gl.DeleteList(effect.dlist)
+        effect.dlist = nil
+    end
     self.activeEffects[obj] = nil
+    if effect.after then effect.after() end
 end
 
 -- Sets a timed drawing event on the Chili object
