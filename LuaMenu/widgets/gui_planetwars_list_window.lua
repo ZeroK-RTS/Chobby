@@ -1280,6 +1280,14 @@ local function InitializeControls(window)
 
 	local function CheckPlanetwarsRequirements()
 		local myUserInfo = lobby:GetMyInfo()
+		if not planetwarsEnabled then
+			lblTitle:SetCaption("Planetwars")
+			chargesText:SetText("")
+			for i = 1, #planetStatusNames do
+				planetStatusText[planetStatusNames[i]]:SetVisibility(false)
+			end
+		end
+
 		if not (planetwarsSoon or planetwarsEnabled) then
 			statusText:SetText("Planetwars is offline. Check back later.")
 			if factionLinkButton then
@@ -1619,13 +1627,14 @@ function DelayedInitialize()
 		local myInfo = lobby:GetMyInfo()
 		myLevel = myInfo.level
 		planetwarsLevelRequired = requiredLevel
-		if enabledStatus == lobby.PW_PREGAME then
-			planetwarsSoon = true
-		elseif enabledStatus == lobby.PW_ENABLED then
-			planetwarsEnabled = true
+		planetwarsSoon = (enabledStatus == lobby.PW_PREGAME)
+		planetwarsEnabled = (enabledStatus == lobby.PW_ENABLED)
+		if not planetwarsEnabled then
+			queuePlanetJoin = nil
 		end
 		if panelInterface then
 			panelInterface.CheckPlanetwarsRequirements()
+			panelInterface.CheckDownloads()
 		end
 		CheckFactionPopupCreation(myInfo)
 		local planetwarsData = lobby:GetPlanetwarsData()
