@@ -414,6 +414,18 @@ local function OnCommandBuffered(_, cmdName, command, argumentsPos)
 	end
 end
 
+-- Battle room chat is handled as it arrives, so it never reaches OnCommandBuffered.
+local function OnSaidBattle(_, userName, message)
+	if not ShouldSendLobbyUpdatesIngame() then
+		return
+	end
+	if Spring.SendLuaUIMsg then
+		Spring.SendLuaUIMsg(LOBBY_CHAT_UPDATE .. (userName or "unknown") .. ": " .. (message or ""))
+	else
+		Spring.Echo("Spring.SendLuaUIMsg does not exist in LuaMenu")
+	end
+end
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Callins
@@ -479,4 +491,6 @@ function widget:Initialize()
 	lobby:AddListener("OnLeftBattle", PlayersUpdate)
 	lobby:AddListener("OnJoinedBattle", PlayersUpdate)
 	lobby:AddListener("OnUpdateBattleInfo", PlayersUpdate)
+	lobby:AddListener("OnSaidBattle", OnSaidBattle)
+	lobby:AddListener("OnSaidBattleEx", OnSaidBattle)
 end
