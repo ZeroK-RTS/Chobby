@@ -478,6 +478,9 @@ local function SetupInfoButtonsPanel(leftInfo, rightInfo, battle, battleID, myUs
 		modoptionsHolder:SetPos(nil, newY, nil, newHeight)
 	end
 	downloader = WG.Chobby.Downloader(false, downloaderPos, 8, nil, nil, nil, OnDownloaderVisibility)
+	mainWindow.OnDispose[#mainWindow.OnDispose + 1] = function()
+		downloader:Delete()
+	end
 
 	OnDownloaderVisibility(false)
 	leftInfo.OnResize = leftInfo.OnResize or {}
