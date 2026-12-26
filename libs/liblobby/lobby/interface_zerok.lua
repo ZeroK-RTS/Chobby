@@ -1817,7 +1817,8 @@ function Interface:_Say(data)
 		if data.Text == "Invalid password" then
 			self:_CallListeners("OnJoinBattleFailed", data.Text)
 		end
-		self:_OnSayServerMessage(data.Text, data.Time)
+		-- Replies to one user have a target, broadcasts to everyone do not.
+		self:_OnSayServerMessage(data.Text, data.Time, not data.Target)
 	end
 end
 Interface.jsonCommands["Say"] = Interface._Say

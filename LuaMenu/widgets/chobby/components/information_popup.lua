@@ -62,6 +62,14 @@ function InformationPopup:init(infoText, extras)
 		parent = self.mainWindow,
 	}
 
+	if extras.keepKeyboard then
+		-- Can appear at any moment, so it must not take the keys from the chat or from another popup.
+		-- Other popups are in the centre. They still get the keys, so do not cover them.
+		self.mainWindow:SetPosRelative("30%", 5)
+		self.mainWindow:BringToFront()
+		return
+	end
+
 	local popupHolder = PriorityPopup(self.mainWindow, DoneFunc, DoneFunc)
 end
 

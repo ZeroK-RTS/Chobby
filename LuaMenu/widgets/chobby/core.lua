@@ -70,7 +70,11 @@ function Chobby:_Initialize()
 	self:WrapCall(function()
 		WG.Delay(function()
 			lobby:AddListener("OnSayServerMessage",
-				function(listener, text, timeSent)
+				function(listener, text, timeSent, isBroadcast)
+					if isBroadcast then
+						-- Hidden during a game, so the notification below is shown as well.
+						WG.Chobby.InformationPopup(text, {heading = "Server", width = 600, height = 220, keepKeyboard = true})
+					end
 					Chotify:Post({
 						title = "Server",
 						body = text,
