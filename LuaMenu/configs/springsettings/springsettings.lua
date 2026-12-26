@@ -76,6 +76,7 @@ local settings = {
 	SmoothPoints = 1,
 	SoftParticles = 2,
 	SplashScreenDir = "./MenuLoadscreens",
+	TextureMemPoolSize = 0,
 	TreeRadius = 1200,
 	--UnitIconDist = 151, -- Stored in springsettings.cfg and interacted with directly.
 	UnitLodDist = 999999,
