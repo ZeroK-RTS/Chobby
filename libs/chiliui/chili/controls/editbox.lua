@@ -105,7 +105,6 @@ function EditBox:New(obj)
 	obj.text = nil
 	obj:SetText(text)
 	obj:RequestUpdate()
-	self._inRequestUpdate = true
 	return obj
 end
 
@@ -248,6 +247,14 @@ function EditBox:GetPhysicalLinePosition(distanceFromBottom, usePhysical)
 	return 0
 end
 
+local function WrapMatches(obj)
+	local p = obj.padding
+	return obj._wrapWidth == obj.width - p[1] - p[3]
+		and obj._wrapHeight == (obj.autoHeight and 1e9 or obj.height - p[2] - p[4])
+		and obj._wrapFont == obj.font._font and obj._wrapSize == obj.font.size
+		and obj._wrapSpacing == obj.lineSpacing
+end
+
 function EditBox:_GeneratePhysicalLines(logicalLineID)
 	local line = self.lines[logicalLineID]
 	local text = line.text
@@ -271,6 +278,18 @@ function EditBox:_GeneratePhysicalLines(logicalLineID)
 	local height = self.height - padding[2] - padding[4]
 	if self.autoHeight then
 		height = 1e9
+	end
+
+	-- SetText, AddLine and UpdateLine already lay out the text they change.
+	-- Reuse those lines until the wrapping or line height changes.
+	if self.multiline then
+		if logicalLineID == 1 then
+			self._wrapWidth, self._wrapHeight = width, height
+			self._wrapFont, self._wrapSize = font._font, font.size
+			self._wrapSpacing = self.lineSpacing
+		elseif not WrapMatches(self) then
+			self._wrapWidth = nil -- appended during a resize
+		end
 	end
 
 	local wrappedText = font:WrapText(text, width, height)
@@ -387,7 +406,6 @@ function EditBox:AddLine(text, tooltips, OnTextClick)
 		local lineID = #self.lines
 		self:_GeneratePhysicalLines(lineID)
 		
-		self._inRequestUpdate = true
 		self:RequestUpdate()
 		self:Invalidate()
 		return
@@ -419,7 +437,6 @@ function EditBox:AddLine(text, tooltips, OnTextClick)
 --
 --     self:Resize(nil, textHeight, true, true)
 --   end
-	self._inRequestUpdate = true
 	self:RequestUpdate()
 	self:Invalidate()
 end
@@ -448,9 +465,7 @@ function EditBox:UpdateLayout()
 --   end
 	local font = self.font
 	if self.multiline then
-		if self._inRequestUpdate then
-			self._inRequestUpdate = false
-		else
+		if not WrapMatches(self) then
 			self.physicalLines = {}
 			for lineID = 1, #self.lines do
 				self.lines[lineID].pls = {}
