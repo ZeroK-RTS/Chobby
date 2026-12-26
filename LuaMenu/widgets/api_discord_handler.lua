@@ -64,7 +64,7 @@ local function GetGameType(data)
 	end
 
 	local meString = ((data.isPlayer and "Playing ") or "Spectating ")
-	if teamOnePlayers == 0 then
+	if data.teamOnePlayers == 0 then
 		if data.isAI then
 			if data.isChicken then
 				return meString .. "Chicken vs AI"
@@ -75,9 +75,9 @@ local function GetGameType(data)
 		return "In custom game"
 	end
 
-	if teamTwoPlayers == 0 then
+	if data.teamTwoPlayers == 0 then
 		if data.isAI then
-			local friendType = ((teamPlayers > 1 and "coop") or "skirmish")
+			local friendType = ((data.teamPlayers > 1 and "coop") or "skirmish")
 			if data.isChicken then
 				return meString .. friendType .. " vs. AI with Chickens"
 			else
@@ -194,8 +194,14 @@ local function DelayedInitialize()
 		RefreshState()
 	end
 
+	-- OnLeaveBattle passes the ID of the battle that was left.
+	local function OnLeaveBattle(listener)
+		InBattleUpdate(listener, nil)
+	end
+
 	lobby:AddListener("OnJoinBattle", InBattleUpdate)
-	lobby:AddListener("OnLeaveBattle", InBattleUpdate)
+	lobby:AddListener("OnLeaveBattle", OnLeaveBattle)
+	lobby:AddListener("OnDisconnected", OnLeaveBattle)
 	lobby:AddListener("OnBattleIngameUpdate", OnBattleIngameUpdate)
 end
 
