@@ -1250,8 +1250,8 @@ function Lobby:_OnPartyCreate(partyID, partyUsers)
 	self:_CallListeners("OnPartyCreate", partyID, partyUsers)
 end
 
-function Lobby:_OnPartyUpdate(partyID, partyUsers)
-	self:_CallListeners("OnPartyUpdate", partyID, partyUsers)
+function Lobby:_OnPartyUpdate(partyID, partyUsers, oldPartyUsers)
+	self:_CallListeners("OnPartyUpdate", partyID, partyUsers, oldPartyUsers)
 end
 
 function Lobby:_OnPartyDestroy(partyID, partyUsers)
