@@ -19,6 +19,7 @@ local REJOIN_REPEAT_TIME = 3 -- seconds
 
 function Interface:InheritanceIsBrokenWorkaroundInit()
 	self.duplicateMessageTimes = {}
+	self.duplicateMessageOrder = {}
 	self.commonChannels = {"zk"}
 end
 
@@ -918,11 +919,14 @@ function Interface:LeaveMatchMaking(queueNamePossiblyList)
 end
 
 function Interface:LeaveMatchMakingAll()
+	if self.joinedQueueList and #self.joinedQueueList > 0 then
+		return self:LeaveMatchMaking(ShallowCopy(self.joinedQueueList))
+	end
+	-- The server sends no status when there was nothing to leave, so do not wait for one.
 	local sendData = {
 		Queues = {}
 	}
 	self:_SendCommand("MatchMakerQueueRequest " .. json.encode(sendData))
-
 	return self
 end
 
@@ -1276,7 +1280,8 @@ function Interface:_FriendList(data)
 			newFriendMap[userName] = true
 		end
 
-		for _, userName in pairs(self.friends) do
+		for i = #self.friends, 1, -1 do
+			local userName = self.friends[i]
 			if not newFriendMap[userName] then
 				self:_OnUnfriend(userName)
 				self:_OnRemoveIgnoreUser(userName)
@@ -1302,7 +1307,8 @@ function Interface:_IgnoreList(data)
 			newIgnoreMap[userName] = true
 		end
 
-		for _, userName in pairs(self.ignored) do
+		for i = #self.ignored, 1, -1 do
+			local userName = self.ignored[i]
 			if not newIgnoreMap[userName] then
 				self:_OnUnfriend(userName)
 				self:_OnRemoveIgnoreUser(userName)
@@ -1412,7 +1418,8 @@ function Interface:_JoinBattleSuccess(data)
 	for i = 1, #newPlayers do
 		newPlayerMap[newPlayers[i].Name] = true
 	end
-	for _, userName in pairs(battle.users) do
+	for i = #battle.users, 1, -1 do
+		local userName = battle.users[i]
 		if not newPlayerMap[userName] then
 			self:_OnLeftBattle(data.BattleID, userName)
 		end
@@ -1424,7 +1431,7 @@ function Interface:_JoinBattleSuccess(data)
 	end
 
 	local newAis = data.Bots
-	battle.battleAis = {}
+	self.battleAis = {}
 	for i = 1, #newAis do
 		self:_UpdateBotStatus(newAis[i])
 	end
@@ -1511,6 +1518,12 @@ function Interface:_UpdateBotStatus(data)
 		Spring.Log(LOG_SECTION, LOG.ERROR, "_UpdateBotStatus missing data.Name field")
 		return
 	end
+	for i = 1, #self.battleAis do
+		if self.battleAis[i] == data.Name then
+			self:_OnUpdateUserBattleStatus(data.Name, status)
+			return
+		end
+	end
 	self:_OnAddAi(self:GetMyBattleID(), data.Name, status)
 end
 Interface.jsonCommands["UpdateBotStatus"] = Interface._UpdateBotStatus
@@ -1537,6 +1550,7 @@ function Interface:_JoinChannelResponse(data)
 	if data.Success then
 		local channel = data.Channel
 		self:_OnJoin(data.ChannelName)
+		self:_GetChannel(data.ChannelName).users = nil
 		self:_OnClients(data.ChannelName, channel.Users)
 		if channel and channel.Topic and channel.Topic.Text then
 			self:_OnChannelTopic(data.ChannelName, channel.Topic.SetBy, channel.Topic.SetDate, channel.Topic.Text)
@@ -1733,6 +1747,15 @@ function Interface:_Say(data)
 			if self.duplicateMessageTimes[data.Time] == data.Text then
 				return
 			end
+		end
+		if not self.duplicateMessageTimes[data.Time] then
+			local slot = (self.duplicateMessageIndex or 0) % 4096 + 1
+			local oldTime = self.duplicateMessageOrder[slot]
+			if oldTime then
+				self.duplicateMessageTimes[oldTime] = nil
+			end
+			self.duplicateMessageOrder[slot] = data.Time
+			self.duplicateMessageIndex = slot
 		end
 		self.duplicateMessageTimes[data.Time] = data.Text
 	end
