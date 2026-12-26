@@ -453,9 +453,6 @@ end
 ------------------------
 
 function Lobby:_OnConnect(protocolVersion, springVersion, udpPort, serverMode)
-	if Spring.GetGameName() ~= "" then
-		lobby:SetIngameStatus(true)
-	end
 	self.disconnectTime = nil
 	self:_CallListeners("OnConnect", protocolVersion, udpPort, serverMode)
 	self:_OnSuggestedEngineVersion(springVersion)
@@ -477,6 +474,9 @@ function Lobby:_OnAccepted(newName)
 	end
 	if newName then
 		self.myUserName = newName
+	end
+	if Spring.GetGameName() ~= "" then
+		self:SetIngameStatus(true)
 	end
 	self:_CallListeners("OnAccepted")
 end
