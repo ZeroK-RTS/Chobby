@@ -236,22 +236,10 @@ function Interface:_SocketUpdate()
 --		self:_OnDisconnected("Cannot resolve host.")
 --		return
 --	end
-	local brec, bsent, age = self.client:getstats()
-	if err ~= nil then
-		-- some error happened in select
-		if err == "timeout" then
-			-- we've received no data after connecting for a while. assume connection cannot be established
-			if brec == 0 and os.clock() - self._startedConnectingTime > self.connectionTimeout then
-				self.client:shutdown()
-				self.client = nil
-				self:_OnDisconnected("No response from host.")
-			end
-			-- nothing to do, return
-			return
-		end
-		Spring.Log(LOG_SECTION, LOG.ERROR, "Error in select: " .. error)
+	if err and err ~= "timeout" then
+		Spring.Log(LOG_SECTION, LOG.ERROR, "Error in select: " .. err)
 	end
-	
+
 	local config = WG.Chobby and WG.Chobby.Configuration
 	for _, input in ipairs(readable) do
 		local s, status, commandsStr = input:receive('*a') --try to read all data
@@ -312,6 +300,16 @@ function Interface:_SocketUpdate()
 			end
 			self:_OnDisconnected()
 		end
+	end
+
+	-- Check after reading so a greeting ready at the deadline wins.
+	-- Readability alone does not mean a complete greeting arrived.
+	if self.status == "connecting" and self._startedConnectingTime
+			and os.clock() - self._startedConnectingTime > self.connectionTimeout then
+		self.client:close()
+		self.client = nil
+		self.status = "disconnected"
+		self:_OnDisconnected("No response from host.")
 	end
 end
 
