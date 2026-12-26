@@ -77,7 +77,11 @@ local PopupPreloader = {}
 
 function PopupPreloader.ShowAiListWindow(battleLobby, newGameName, newEngineName, teamIndex, quickAddAi)
 	local conf = WG.Chobby.Configuration
-	if newGameName ~= oldGameName or newEngineName ~= oldEngineName or conf.showOldAiVersions ~= showOldAiVersions or conf.simpleAiList2 ~= simpleAiList2 then
+	-- Cache only the engine AIs until the game archive is available.
+	if newGameName and not VFS.HasArchive(newGameName) then
+		newGameName = nil
+	end
+	if not aiListWindow or newGameName ~= oldGameName or newEngineName ~= oldEngineName or conf.showOldAiVersions ~= showOldAiVersions or conf.simpleAiList2 ~= simpleAiList2 then
 		oldGameName = newGameName
 		oldEngineName = newEngineName
 		showOldAiVersions = conf.showOldAiVersions
