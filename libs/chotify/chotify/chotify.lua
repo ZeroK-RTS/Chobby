@@ -84,6 +84,19 @@ function Chotify:Post(obj)
     else
         window:AddChild(body)
     end
+    Chili.Button:New {
+        right = 0,
+        y = 0,
+        width = 20,
+        height = 20,
+        caption = "x",
+        OnClick = {
+            function()
+                self:CloseNotification(id)
+            end
+        },
+        parent = window,
+    }
     --[[
     ChiliFX:AddFadeEffect({
         obj = window,
