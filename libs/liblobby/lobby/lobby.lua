@@ -1802,6 +1802,7 @@ function Lobby:_GetPersistentUserInfo(userName)
 		userName    = userName,
 		country     = oldUserInfo.country,
 		isAdmin     = oldUserInfo.isAdmin,
+		isIgnored   = oldUserInfo.isIgnored,
 		level       = oldUserInfo.level,
 
 		isOffline   = true,
