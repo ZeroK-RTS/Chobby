@@ -9,6 +9,7 @@
 -- @tparam {r, g, b, a} color color, (default {1, 1, 1, 1})
 -- @string[opt = nil] file path
 -- @bool[opt = true] keepAspect aspect should be kept
+-- @number[opt = nil] aspectRatio display width divided by height for the primary file when keepAspect is true
 -- @tparam {func1, func2} OnClick function listeners to be invoked on click (default {})
 Image = Button:Inherit{
 	classname = "image",
@@ -147,6 +148,9 @@ function Image:DrawControl()
 			TextureHandler.LoadTexture(0, file, self)
 			local texInfo = gl.TextureInfo(file) or {xsize = 1, ysize = 1}
 			local tw, th = texInfo.xsize, texInfo.ysize
+			if self.aspectRatio and file == self.file then
+				tw, th = self.aspectRatio, 1
+			end
 			_DrawTextureAspect(0, 0, self.width, self.height, tw, th, self.flip)
 		end
 	else
