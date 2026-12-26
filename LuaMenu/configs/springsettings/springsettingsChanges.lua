@@ -9,6 +9,7 @@ local settings = {
 	UseDistToGroundForIcons = 1.1,
 	
 	UseLuaMemPools = 0,
+	TextureMemPoolSize = 0, -- No fixed 512 MB block for loading images. Takes effect at the next engine start.
 	VFSCacheArchiveFiles = 0,
 	UnitLodDist = 999999,
 	ShadowColorMode = 0,
