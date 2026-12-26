@@ -55,12 +55,12 @@ function FriendListWindow:OnAddUser(userName)
 	end
 end
 
-function FriendListWindow:OnRemoveUser(userName)
+function FriendListWindow:OnRemoveUser(userName, userInfo)
 	if lobby.status ~= "connected" then
 		return
 	end
-	local userInfo = lobby:TryGetUser(userName)
-	if userInfo and userInfo.isFriend and (not userInfo.isOffline) and WG.Chobby.Configuration:AllowNotification(userName) then
+	local Conf = WG.Chobby.Configuration
+	if userInfo and userInfo.isFriend and (not userInfo.isOffline) and Conf:AllowNotification(userName) and (Conf.friendNotifyIngame or Conf:IsLobbyVisible()) then
 		local userControl = WG.UserHandler.GetNotificationUser(userName)
 		userControl:SetPos(30, 30, 250, 20)
 		Chotify:Post({

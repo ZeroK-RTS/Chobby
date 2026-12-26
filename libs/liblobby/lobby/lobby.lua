@@ -563,18 +563,9 @@ function Lobby:_OnRemoveUser(userName)
 		self:_OnLeftBattle(userInfo.battleID, userName)
 	end
 
-	-- preserve isFriend/hasFriendRequest
-	local isFriend, hasFriendRequest = userInfo.isFriend, userInfo.hasFriendRequest
-	local persistentUserInfo = self:_GetPersistentUserInfo(userName)
-	self.users[userName] = persistentUserInfo
-
-	if isFriend or hasFriendRequest then
-		userInfo = self:TryGetUser(userName)
-		userInfo.isFriend         = isFriend
-		userInfo.hasFriendRequest = hasFriendRequest
-	end
+	self.users[userName] = self:_GetPersistentUserInfo(userName)
 	self.userCount = self.userCount - 1
-	self:_CallListeners("OnRemoveUser", userName)
+	self:_CallListeners("OnRemoveUser", userName, userInfo)
 end
 
 -- Updates the specified status keys
@@ -1805,6 +1796,8 @@ function Lobby:_GetPersistentUserInfo(userName)
 		level       = oldUserInfo.level,
 
 		isOffline   = true,
+		isFriend    = oldUserInfo.isFriend,
+		hasFriendRequest = oldUserInfo.hasFriendRequest,
 
 		-- custom ZK
 		clan        = oldUserInfo.clan,
