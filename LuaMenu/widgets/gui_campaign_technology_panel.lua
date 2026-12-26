@@ -37,6 +37,13 @@ local function GetIconPosition(index, iconsAcross, paragraphOffset)
 	return x, y, paragraphOffset
 end
 
+local function UpdateRewardImage(image, info, unlocked, count)
+	local status = unlocked and "" or " (locked)"
+	local tooltip = (info.humanName or "???") .. status .. "\n " .. (info.description or "")
+	image.color = unlocked and {1, 1, 1, 1} or {0.5, 0.5, 0.5, 0.5}
+	image.tooltip = string.gsub(tooltip, "_COUNT_", " Limit: " .. (count or "0"))
+end
+
 local function MakeRewardList(holder, name, rewardsList, tooltipFunction, UnlockedCheck, SortFunction, GetPosition)
 	local Configuration = WG.Chobby.Configuration
 
@@ -109,27 +116,18 @@ local function MakeRewardList(holder, name, rewardsList, tooltipFunction, Unlock
 		end
 
 		local unlocked, count = UnlockedCheck(rewardsList[i])
-		local statusString = ""
-		local color
-		if not unlocked then
-			color = {0.5, 0.5, 0.5, 0.5}
-			statusString = " (locked)"
-		end
-
 		x, y, paragraphOffset = GetIconPosition(posIndex, iconsAcross, paragraphOffset)
 
-		local rawTooltip = (info.humanName or "???") .. statusString .. "\n " .. (info.description or "")
 		local imageControl = Image:New{
 			x = x,
 			y = y,
 			width = REWARD_ICON_SIZE,
 			height = REWARD_ICON_SIZE,
 			keepAspect = true,
-			color = color,
-			tooltip = string.gsub(rawTooltip, "_COUNT_", " Limit: " .. (count or "0")),
 			file = imageFile,
 			parent = rewardsHolder,
 		}
+		UpdateRewardImage(imageControl, info, unlocked, count)
 		local countLabel = count and GetCountLabel(imageControl, count)
 
 		function imageControl:HitTest(x,y) return self end
@@ -138,11 +136,9 @@ local function MakeRewardList(holder, name, rewardsList, tooltipFunction, Unlock
 			image = imageControl,
 			countLabel = countLabel,
 			name = rewardsList[i],
-			humanName = info.humanName or "???",
-			description = info.description or "",
+			info = info,
 			unlocked = unlocked,
 			count = count,
-			rawTooltip = rawTooltip
 		}
 
 		posIndex = posIndex + 1
@@ -168,17 +164,7 @@ local function MakeRewardList(holder, name, rewardsList, tooltipFunction, Unlock
 		elseif data.countLabel then
 			data.countLabel:SetCaption("")
 		end
-		data.image.tooltip = string.gsub(data.rawTooltip, "_COUNT_", " Limit: " .. (count or "0"))
-
-		local statusString = ""
-		if unlocked then
-			color = {1, 1, 1, 1}
-		else
-			color = {0.5, 0.5, 0.5, 0.5}
-			statusString = " (locked)"
-		end
-		data.image.color = color
-		data.image.tooltip = data.humanName .. statusString .. "\n " .. data.description
+		UpdateRewardImage(data.image, data.info, unlocked, count)
 		data.image:Invalidate()
 	end
 
