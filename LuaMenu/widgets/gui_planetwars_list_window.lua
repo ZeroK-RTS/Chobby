@@ -19,6 +19,7 @@ end
 
 local planetwarsSoon = false
 local planetwarsEnabled = false
+local playingPlanetwars = false
 local planetwarsLevelRequired = false
 
 local IMG_LINK = LUA_DIRNAME .. "images/link.png"
@@ -30,6 +31,8 @@ local LIST_PHASE_FRACTIONS = false
 
 local phaseTimer
 local requiredGame = false
+
+local PLANETWARS_BATTLE_TYPE = 2 -- AutohostMode.Planetwars on the server, has no name in modeToName
 
 local URGENT_ATTACK_TIME = 3000 -- Fifty minutes
 local attackUrgent = false
@@ -470,6 +473,10 @@ local function InitializeActivityPromptHandler()
 
 	local function PossiblyPlayWarning(isAttacker)
 		if (not newNotification) and isAttacker == oldIsAttacker then
+			return
+		end
+		if playingPlanetwars and Spring.GetGameName() ~= "" then
+			newNotification = true -- play it after the game
 			return
 		end
 		newNotification = false
@@ -1696,6 +1703,12 @@ function DelayedInitialize()
 		end
 	end
 	lobby:AddListener("OnPwRequestJoinPlanet", OnPwRequestJoinPlanet)
+
+	local function OnBattleAboutToStart(_, battleType, isSpectator)
+		playingPlanetwars = (battleType == PLANETWARS_BATTLE_TYPE) and not isSpectator
+	end
+	lobby:AddListener("OnBattleAboutToStart", OnBattleAboutToStart)
+	WG.LibLobby.localLobby:AddListener("OnBattleAboutToStart", OnBattleAboutToStart)
 end
 
 --------------------------------------------------------------------------------
