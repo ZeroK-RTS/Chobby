@@ -271,12 +271,7 @@ function externalFunctions.CancelDownload(name, fileType)
 		return
 	end
 
-	downloadQueue[index].removalType = "cancel"
-	removedDownloads[#removedDownloads + 1] = downloadQueue[index]
-
-	downloadQueue[index] = downloadQueue[#downloadQueue]
-	downloadQueue[#downloadQueue] = nil
-	requestUpdate = true
+	RemoveDownload(name, fileType, true, "cancel")
 end
 
 function externalFunctions.RetryDownload(name, fileType)
