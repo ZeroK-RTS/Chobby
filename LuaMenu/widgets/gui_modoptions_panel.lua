@@ -543,11 +543,17 @@ local function CreateModoptionWindow()
 		for key, value in pairs(modoptionDefaults) do
 			UpdateControlValue(key, value)
 		end
-		localModoptions = {}
+		localModoptions = Spring.Utilities.CopyTable(modoptionDefaults)
+		-- Reset keeps the No Elo setting of the room. The player can still change it.
+		local roomNoElo = (battleLobby:GetMyBattleModoptions() or {}).noelo
+		if roomNoElo ~= nil then
+			UpdateControlValue("noelo", roomNoElo)
+			localModoptions.noelo = roomNoElo
+		end
 		
 		mapSelection = false
 		modSelection = false
-		tpyeSelection = false
+		typeSelection = false
 		
 		buttonCustom.caption = i18n("select_custom_mode")
 		if buttonMods then
