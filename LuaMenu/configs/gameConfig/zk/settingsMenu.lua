@@ -489,7 +489,7 @@ local settingsConfig = {
 					{
 						name = "20000",
 						apply = {
-							MaxParticles = 15000
+							MaxParticles = 20000
 						}
 					},
 					{
@@ -501,7 +501,7 @@ local settingsConfig = {
 					{
 						name = "35000",
 						apply = {
-							MaxParticles = 25000
+							MaxParticles = 35000
 						}
 					},
 					{
