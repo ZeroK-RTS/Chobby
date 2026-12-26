@@ -30,9 +30,19 @@ local function MaybeAddFile(fileName)
 	end
 end
 
+-- VFS.DirList gives the file names of an archive in lower case and a texture is kept under the exact name it was asked for.
+-- Nothing draws these under their lower case name, so loading them here only costs memory.
+local UNUSED = {
+	["LuaMenu/images/heic1403adowngrade.jpg"] = true, -- Loaded under its real name below.
+	["LuaMenu/images/heic1403adowngrade_rogue.jpg"] = true,
+	["LuaMenu/images/blank.png"] = true,
+}
+
 local function AddDir(path)
 	for _, f in ipairs(VFS.DirList(path)) do
-		MaybeAddFile(f)
+		if not UNUSED[f] then
+			MaybeAddFile(f)
+		end
 	end
 end
 

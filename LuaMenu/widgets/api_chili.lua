@@ -119,6 +119,8 @@ function widget:DrawScreen()
 			loadFade = loadFade - 0.18
 			if loadFade <= 0 then
 				loadFade = false
+				gl.Texture(false)
+				gl.DeleteTexture(loadTex) -- Only this fade draws it.
 			end
 		end
 	end
