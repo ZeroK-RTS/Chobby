@@ -1433,7 +1433,8 @@ function Lobby:_OnDisconnected(reason, intentional)
 
 	self:_PreserveData()
 	self:_Clean()
-	self.disconnectTime = Spring.GetTimer()
+	-- A later manual login must not retry the connection the player closed.
+	self.disconnectTime = not intentional and Spring.GetTimer() or nil
 end
 
 function Lobby:Reconnect()
