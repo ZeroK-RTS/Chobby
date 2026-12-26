@@ -270,6 +270,44 @@ function decode_scanObject(s,startPos)
 	until false	-- infinite loop while key-value pairs are found
 end
 
+--- Returns the UTF-8 bytes of a code point as Lua \ddd escapes.
+local function utf8Escapes(code)
+	if code >= 0xD800 and code <= 0xDFFF then
+		code = 0xFFFD -- unpaired surrogate
+	end
+	local bytes
+	if code < 0x80 then
+		bytes = {code}
+	elseif code < 0x800 then
+		bytes = {0xC0 + math.floor(code / 0x40), 0x80 + code % 0x40}
+	elseif code < 0x10000 then
+		bytes = {0xE0 + math.floor(code / 0x1000), 0x80 + math.floor(code / 0x40) % 0x40, 0x80 + code % 0x40}
+	else
+		bytes = {0xF0 + math.floor(code / 0x40000), 0x80 + math.floor(code / 0x1000) % 0x40, 0x80 + math.floor(code / 0x40) % 0x40, 0x80 + code % 0x40}
+	end
+	for i = 1, #bytes do
+		bytes[i] = string.format("\\%03d", bytes[i])
+	end
+	return table.concat(bytes)
+end
+
+--- Lua 5.1 has no \u escape (it loads "\u00e9" as "u00e9"), so this replaces the JSON \uXXXX escapes
+-- in a string literal with UTF-8 \ddd escapes and joins surrogate pairs. A run of backslashes is
+-- matched whole: when it is even, they are all escaped backslashes and the u is a plain character.
+local function decode_unicodeEscapes(s)
+	s = string.gsub(s, "(\\+)u([dD][89abAB]%x%x)\\u([dD][c-fC-F]%x%x)", function(slashes, high, low)
+		if #slashes % 2 == 1 then
+			return string.sub(slashes, 2) .. utf8Escapes(0x10000 + (tonumber(high, 16) - 0xD800) * 0x400 + tonumber(low, 16) - 0xDC00)
+		end
+	end)
+	s = string.gsub(s, "(\\+)u(%x%x%x%x)", function(slashes, hex)
+		if #slashes % 2 == 1 then
+			return string.sub(slashes, 2) .. utf8Escapes(tonumber(hex, 16))
+		end
+	end)
+	return s
+end
+
 --- Scans a JSON string from the opening inverted comma or single quote to the
 -- end of the string.
 -- Returns the string extracted as a Lua string,
@@ -283,6 +321,7 @@ function decode_scanString(s,startPos)
 	local startChar = string.sub(s,startPos,startPos)
 	assert(startChar==[[']] or startChar==[["]],'decode_scanString called for a non-string')
 	local escaped = false
+	local unicodeEscape = false
 	local endPos = startPos + 1
 	local bEnded = false
 	local stringLen = string.len(s)
@@ -297,11 +336,17 @@ function decode_scanString(s,startPos)
 		else
 		-- If we're escaped, we accept the current character come what may
 		escaped = false
+		if curChar == "u" then
+			unicodeEscape = true
+		end
 	end
 	endPos = endPos + 1
 	assert(endPos <= stringLen+1, "String decoding failed: unterminated string at position " .. endPos)
 	until bEnded
 	local stringValue = 'return ' .. string.sub(s, startPos, endPos-1)
+	if unicodeEscape then
+		stringValue = decode_unicodeEscapes(stringValue)
+	end
 	local stringEval = loadstring(stringValue)
 	assert(stringEval, 'Failed to load string [ ' .. stringValue .. '] in JSON4Lua.decode_scanString at position ' .. startPos .. ' : ' .. endPos)
 	return stringEval(), endPos
