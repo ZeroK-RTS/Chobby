@@ -1458,6 +1458,7 @@ function Interface:_BattleUpdate(data)
 		passworded = password,
 
 		engineName = header.Engine,
+		engineVersion = header.Engine,
 		gameName = header.Game,
 		mapName = header.Map,
 		title = header.Title,
