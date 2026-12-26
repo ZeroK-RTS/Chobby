@@ -226,6 +226,44 @@ do
 		c_a,
 		c_s,
 		c_slash = ("\\elrufas/"):byte(1,9)
+
+	-- returns the UTF-8 bytes of a code point as Lua \ddd escapes
+	local function utf8_escapes (code)
+		if code >= 0xD800 and code <= 0xDFFF then
+			code = 0xFFFD -- unpaired surrogate
+		end
+		local bytes
+		if code < 0x80 then
+			bytes = {code}
+		elseif code < 0x800 then
+			bytes = {0xC0 + math.floor(code / 0x40), 0x80 + code % 0x40}
+		elseif code < 0x10000 then
+			bytes = {0xE0 + math.floor(code / 0x1000), 0x80 + math.floor(code / 0x40) % 0x40, 0x80 + code % 0x40}
+		else
+			bytes = {0xF0 + math.floor(code / 0x40000), 0x80 + math.floor(code / 0x1000) % 0x40, 0x80 + math.floor(code / 0x40) % 0x40, 0x80 + code % 0x40}
+		end
+		for i = 1, #bytes do
+			bytes[i] = string.format("\\%03d", bytes[i])
+		end
+		return table.concat(bytes)
+	end
+
+	-- Lua 5.1 has no \u escape (it loads "\u00e9" as "u00e9"), so this replaces the JSON \uXXXX escapes
+	-- in a string literal with UTF-8 \ddd escapes and joins surrogate pairs. A run of backslashes is
+	-- matched whole: when it is even, they are all escaped backslashes and the u is a plain character.
+	local function unicode_escapes (s)
+		s = s:gsub("(\\+)u([dD][89abAB]%x%x)\\u([dD][c-fC-F]%x%x)", function (slashes, high, low)
+			if #slashes % 2 == 1 then
+				return slashes:sub(2) .. utf8_escapes(0x10000 + (tonumber(high, 16) - 0xD800) * 0x400 + tonumber(low, 16) - 0xDC00)
+			end
+		end)
+		s = s:gsub("(\\+)u(%x%x%x%x)", function (slashes, hex)
+			if #slashes % 2 == 1 then
+				return slashes:sub(2) .. utf8_escapes(tonumber(hex, 16))
+			end
+		end)
+		return s
+	end
 	
 	-- token tables - tt_doublequote_string = strDoubleQuot, tt_singlequote_string = strSingleQuot
 	local 
@@ -241,8 +279,12 @@ do
 		tt_null,
 		tt_comment_start,
 		tt_comment_middle,
+		tt_comment_line,
+		tt_object_seperator,
+		tt_object_next_key,
+		tt_array_next_value,
 		tt_ignore --< tt_ignore is special - marked tokens will be tt_ignored
-			= {},{},{},{},{},{},{},{},{},{},{},{},{},{}
+			= {},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}
 			--= {myname = "tt_object_key"},{myname = "tt_object_colon"},{myname = "tt_object_value"},{myname = "tt_doublequote_string"},{myname = "tt_singlequote_string"},{myname = "tt_array_value"},{myname = "tt_array_seperator"},{myname = "tt_numeric"},{myname = "tt_boolean"},{myname = "tt_null"},{myname = "tt_comment_start"},{myname = "tt_comment_middle"},{myname = "tt_ignore"}
 	
 	-- strings to be used in certain token tables
@@ -265,11 +307,24 @@ do
 ]]--
 
 	-- obj key reader, expects the end of the object or a quoted string as key
-	init_token_table (tt_object_key) "tt_object_key: object (' or \" or } or , expected)" 
+	init_token_table (tt_object_key) "tt_object_key: object (' or \" or } expected)" 
 		:link(tt_singlequote_string) :to "'"
 		:link(tt_doublequote_string) :to '"'
 		:link(true)                  :to "}"
-		:link(tt_object_key)         :to ","
+		:link(tt_comment_start)      :to "/"
+		:link(tt_ignore)             :to " \t\r\n"
+	
+	-- after a value, the end of the object or a comma that indicates the next key
+	init_token_table (tt_object_seperator) "tt_object_seperator: object (, or } expected)"
+		:link(tt_object_next_key)    :to ","
+		:link(true)                  :to "}"
+		:link(tt_comment_start)      :to "/"
+		:link(tt_ignore)             :to " \t\r\n"
+	
+	-- after a comma, a quoted string as key
+	init_token_table (tt_object_next_key) "tt_object_next_key: object (' or \" expected)"
+		:link(tt_singlequote_string) :to "'"
+		:link(tt_doublequote_string) :to '"'
 		:link(tt_comment_start)      :to "/"
 		:link(tt_ignore)             :to " \t\r\n"
 	
@@ -324,13 +379,26 @@ do
 		:link(tt_ignore)             :to " \t\r\n"
 		:link(true)    :to "]" 
 	
+	-- after a comma, a value
+	init_token_table (tt_array_next_value) "tt_array_next_value: array ({ or [ or ' or \" or number or boolean or null expected)"
+		:link(tt_object_key)         :to "{" 
+		:link(tt_array_seperator)    :to "[" 
+		:link(tt_singlequote_string) :to "'" 
+		:link(tt_doublequote_string) :to '"'  
+		:link(tt_comment_start)      :to "/" 
+		:link(tt_numeric)            :to "0123456789.-" 
+		:link(tt_boolean)            :to "tf" 
+		:link(tt_null)               :to "n" 
+		:link(tt_ignore)             :to " \t\r\n"
+	
 	-- valid number tokens
 	init_token_table (tt_numeric) "tt_numeric: number"
-		:link(tt_ignore)             :to "0123456789.-Ee"
+		:link(tt_ignore)             :to "0123456789.+-Ee"
 		
-	-- once a comment has been started with /, a * is expected
-	init_token_table (tt_comment_start) "comment start (* expected)"
+	-- once a comment has been started with /, a * or a second / is expected
+	init_token_table (tt_comment_start) "comment start (* or / expected)"
 		:link(tt_comment_middle)     :to "*"
+		:link(tt_comment_line)       :to "/"
 		
 	-- now everything is allowed, watch out for * though. The next char is then checked manually
 	init_token_table (tt_comment_middle) "comment end"
@@ -339,9 +407,6 @@ do
 		
 	function decode (js_string)
 		local pos = 1 -- position in the string
-		
-		-- read the next byte value
-		local function next_byte () pos = pos + 1 return js_string:byte(pos-1) end
 		
 		-- in case of error, report the location using line numbers
 		local function location () 
@@ -381,17 +446,21 @@ do
 		-- read a string, double and single quoted ones
 		local function read_string (tok)
 			local start = pos
+			local unicode = false
 			--local returnString = {}
 			repeat
 				local t = next_token(tok)
 				if t == c_esc then 
 					--table.insert(returnString, js_string:sub(start, pos-2))
 					--table.insert(returnString, escapechar[ js_string:byte(pos) ])
+					if js_string:byte(pos) == c_u then unicode = true end
 					pos = pos + 1
 					--start = pos
 				end -- jump over escaped chars, no matter what
 			until t == true
-			return (base.loadstring("return " .. js_string:sub(start-1, pos-1) ) ())
+			local literal = js_string:sub(start-1, pos-1)
+			if unicode then literal = unicode_escapes(literal) end
+			return (base.loadstring("return " .. literal) ())
 
 			-- We consider the situation where no escaped chars were encountered separately,
 			-- and use the fastest possible return in this case.
@@ -412,7 +481,11 @@ do
 				if not tt_numeric[b] then break end
 				pos = pos + 1
 			end
-			return tonumber(js_string:sub(start-1,pos-1))
+			local num = tonumber(js_string:sub(start-1,pos-1))
+			if not num then
+				error("Invalid number: "..js_string:sub(start-1,pos-1))
+			end
+			return num
 		end
 		
 		-- read_bool and read_null are both making an assumption that I have not tested:
@@ -457,15 +530,18 @@ do
 		-- used when stumbling over this comment
 		function read_comment (fromt)
 			while true do
-				next_token(tt_comment_start)
-				while true do
-					local t = next_token(tt_comment_middle)
-					if next_byte() == c_slash then
-						local t = next_token(fromt)
-						if t~= tt_comment_start then return t end
-						break
-					end
+				if next_token(tt_comment_start) == tt_comment_line then
+					-- a // comment ends with its line
+					pos = (js_string:find("\n", pos, true) or #js_string) + 1
+				else
+					-- a /* comment ends with the first * that a / follows
+					repeat
+						next_token(tt_comment_middle)
+					until js_string:byte(pos) == c_slash
+					pos = pos + 1
 				end
+				local t = next_token(fromt)
+				if t~= tt_comment_start then return t end
 			end
 		end
 		
@@ -473,23 +549,31 @@ do
 		function read_array (o,i)
 			--if not i then status "arr open" end
 			i = i or 1
+			-- At this point, the array might be empty!
+			local tok = tt_array_seperator
 			-- loop until ...
 			while true do
 				
-				-- At this point, the array might be empty!
-				local next_tokenvalue = next_token(tt_array_seperator)
+				local next_tokenvalue = next_token(tok)
+				if next_tokenvalue == tt_comment_start then
+					next_tokenvalue = read_comment(tok)
+				end
 				if next_tokenvalue == true then return o end
 				
-				o[i] = read_value(next_tokenvalue, tt_array_seperator)
+				local v = read_value(next_tokenvalue, tok)
 				local t = next_token(tt_array_value)
 				if t == tt_comment_start then
 					t = read_comment(tt_array_value)
+				end
+				if v ~= nil then -- a null leaves no hole in the array
+					o[i] = v
+					i = i + 1
 				end
 				if t == true then  -- ... we found a terminator token
 					--status "arr close"
 					return o 
 				end
-				i = i + 1			
+				tok = tt_array_next_value
 			end
 		end
 		
@@ -502,13 +586,14 @@ do
 		-- object key reading, might also terminate the object
 		function read_object_key (o)
 			
+			-- At this point, the object might be empty!
+			local tok = tt_object_key
 			while true do
-				local t = next_token(tt_object_key)
+				local t = next_token(tok)
 				if t == tt_comment_start then
-					t = read_comment(tt_object_key)
+					t = read_comment(tok)
 				end
 				if t == true then return o end
-				if t == tt_object_key then return read_object_key(o) end
 				local k = read_string(t)
 				
 				if next_token(tt_object_colon) == tt_comment_start then
@@ -517,6 +602,13 @@ do
 				
 				local v = read_object_value(o)
 				o[k] = v
+				
+				t = next_token(tt_object_seperator)
+				if t == tt_comment_start then
+					t = read_comment(tt_object_seperator)
+				end
+				if t == true then return o end
+				tok = tt_object_next_key
 			end
 		end
 		
