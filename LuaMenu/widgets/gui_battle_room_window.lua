@@ -34,6 +34,8 @@ local IMG_READY    = LUA_DIRNAME .. "images/ready.png"
 local IMG_UNREADY  = LUA_DIRNAME .. "images/unready.png"
 local IMG_LINK     = LUA_DIRNAME .. "images/link.png"
 
+local SPECTATOR_VOTE_TOOLTIP = "Only players can vote."
+
 local MINIMUM_QUICKPLAY_PLAYERS = 4 -- Hax until the server tells me a number.
 
 local PLAYER_SORT_FRAMES = 3
@@ -1251,6 +1253,9 @@ local function SetupVotePanel(votePanel, battle, battleID)
 		classname = "positive_button",
 		OnClick = {
 			function (obj)
+				if not obj.state.enabled then
+					return
+				end
 				ButtonUtilities.SetButtonSelected(obj)
 				ButtonUtilities.SetButtonDeselected(buttonNo)
 				if buttonYesClickOverride then
@@ -1284,6 +1289,9 @@ local function SetupVotePanel(votePanel, battle, battleID)
 		classname = "negative_button",
 		OnClick = {
 			function (obj)
+				if not obj.state.enabled then
+					return
+				end
 				ButtonUtilities.SetButtonSelected(obj)
 				ButtonUtilities.SetButtonDeselected(buttonYes)
 				if buttonNoClickOverride then
@@ -1370,6 +1378,9 @@ local function SetupVotePanel(votePanel, battle, battleID)
 			classname = "option_button",
 			OnClick = {
 				function (obj)
+					if not obj.state.enabled then
+						return
+					end
 					SetSelectedMultOpt(i)
 					battleLobby:VoteOption(opt.id)
 				end
@@ -1457,8 +1468,32 @@ local function SetupVotePanel(votePanel, battle, battleID)
 				local mapName = candidates[i].displayName or candidates[i].name
 				multiPollOpt[i].imMinimap.file, multiPollOpt[i].imMinimap.checkFileExists = config:GetMinimapSmallImage(candidates[i].name)
 				multiPollOpt[i].imMinimap:Invalidate()
-				multiPollOpt[i].button.tooltip = "Vote for " .. mapName
+				multiPollOpt[i].voteTooltip = "Vote for " .. mapName
+				multiPollOpt[i].spectatorTooltip = mapName .. "\n" .. SPECTATOR_VOTE_TOOLTIP
 			end
+		end
+	end
+
+	local function SetVoteButtonEnabled(button, enabled, tooltip)
+		button.tooltip = tooltip
+		if button.state.enabled == enabled then
+			return
+		end
+		ButtonUtilities.SetButtonDeselected(button)
+		button.enabledColor = button.enabledColor or button.backgroundColor
+		button.backgroundColor = (enabled and button.enabledColor) or button.disabledColor
+		button.supressButtonReaction = not enabled
+		button:SetEnabled(enabled)
+	end
+
+	function externalFunctions.UpdateCanVote()
+		-- While a game is running the server asks its players, whatever they are set to in the room.
+		local canVote = matchmakerModeEnabled or battle.isRunning or not battleLobby:GetMyIsSpectator()
+		SetVoteButtonEnabled(buttonYes, canVote, (not canVote) and SPECTATOR_VOTE_TOOLTIP)
+		SetVoteButtonEnabled(buttonNo, canVote, (not canVote) and SPECTATOR_VOTE_TOOLTIP)
+		for i = 1, MULTI_POLL_MAX do
+			local opt = multiPollOpt[i]
+			SetVoteButtonEnabled(opt.button, canVote, (canVote and opt.voteTooltip) or opt.spectatorTooltip)
 		end
 	end
 
@@ -1489,6 +1524,7 @@ local function SetupVotePanel(votePanel, battle, battleID)
 			multiVotePanel:SetVisibility(false)
 		end
 		matchmakerModeEnabled = (pollType == "quickplay")
+		externalFunctions.UpdateCanVote()
 		HideVoteResult()
 	end
 
@@ -1821,7 +1857,7 @@ local function InitializeControls(battleID, oldLobby, topPoportion, setupData)
 		parent = topPanel,
 	}
 
-	local votePanel = SetupVotePanel(votePanel)
+	local votePanel = SetupVotePanel(votePanel, battle, battleID)
 
 	local leftInfo = Control:New {
 		x = "45%",
@@ -2026,6 +2062,9 @@ local function InitializeControls(battleID, oldLobby, topPoportion, setupData)
 		infoHandler.UpdateUserTeamStatus(userName, allyNumber, isSpectator)
 		playerHandler.UpdateUserTeamStatus(userName, allyNumber, isSpectator)
 		playerHandler.ValidatePlayerList()
+		if userName == battleLobby:GetMyUserName() then
+			votePanel.UpdateCanVote()
+		end
 	end
 	
 	local function OnUpdateUserBattleStatus(listener, userName, status, recommendUpdate, changedAllyTeam, changedSpectator)
@@ -2037,6 +2076,9 @@ local function InitializeControls(battleID, oldLobby, topPoportion, setupData)
 
 	local function OnBattleIngameUpdate(listener, updatedBattleID, isRunning)
 		infoHandler.BattleIngameUpdate(updatedBattleID, isRunning)
+		if updatedBattleID == battleID then
+			votePanel.UpdateCanVote()
+		end
 	end
 
 	local function OnUpdateBattleInfo(listener, updatedBattleID, newInfo)
