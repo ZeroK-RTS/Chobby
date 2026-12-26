@@ -589,7 +589,6 @@ local function MakePlanetControl(planetData, DeselectOtherFunc, attackPhase, def
 	local myDefending = planetData.PlayerIsDefender
 
 	local joinedBattle = myAttacking or myDefending
-	local downloading = false
 	local currentPlayers = planetData.Count or 0
 	local maxPlayers = planetData.Needed or 0
 
@@ -724,7 +723,7 @@ local function MakePlanetControl(planetData, DeselectOtherFunc, attackPhase, def
 			local needMap = not VFS.HasArchive(mapName)
 			if needMap then
 				showButton = true
-				if downloading then
+				if WG.DownloadHandler.IsDownloadQueued(mapName, "map") then
 					btnJoin:SetCaption(i18n("downloading"))
 				else
 					btnJoin:SetCaption(i18n("download_map"))
@@ -758,11 +757,10 @@ local function MakePlanetControl(planetData, DeselectOtherFunc, attackPhase, def
 		OnClick = {
 			function(obj)
 				if not VFS.HasArchive(mapName) then
-					if not downloading then
-						WG.DownloadHandler.MaybeDownloadArchive(mapName, "map", -1)
-						downloading = true
-						UpdateJoinButton()
+					if not WG.DownloadHandler.RetryDownload(mapName, "map") then
+						WG.DownloadHandler.QueueDownload(mapName, "map", -1)
 					end
+					UpdateJoinButton()
 					return
 				end
 
@@ -941,6 +939,8 @@ local function GetPlanetList(parentControl)
 			planets[i].UpdateJoinCheck()
 		end
 	end
+
+	WG.DownloadHandler.AddListener("DownloadQueueUpdate", externalFunctions.UpdateJoinCheck)
 
 	function externalFunctions.SetPlanetJoined(planetID, planetAttacker)
 		for i = 1, #planets do
