@@ -471,6 +471,13 @@ local function UpdateUserCountry(listener, userName)
 	end
 end
 
+local function ForgetChannelUser(listener, channelName, userName)
+	-- The channel panel still owns the row for as long as it shows it.
+	if channelList[channelName] then
+		channelList[channelName][userName] = nil
+	end
+end
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Control Handling
@@ -999,6 +1006,7 @@ local function AddListeners()
 	lobby:AddListener("OnAddUser", UpdateUserActivity)
 	lobby:AddListener("OnRemoveUser", UpdateUserActivity)
 	lobby:AddListener("OnAddUser", UpdateUserCountry)
+	lobby:AddListener("OnLeft", ForgetChannelUser)
 	lobby:AddListener("OnUpdateUserBattleStatus", UpdateUserBattleStatus)
 	WG.LibLobby.localLobby:AddListener("OnUpdateUserBattleStatus", UpdateUserBattleStatus)
 end
