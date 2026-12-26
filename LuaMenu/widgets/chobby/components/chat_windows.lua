@@ -176,6 +176,11 @@ function ChatWindows:init()
 		},
 		OnTabChange = {
 			function(obj, name)
+				-- Adding a tab can select it while another panel is open.
+				if not self.visible then
+					self.storedCurrentTab = name
+					return
+				end
 				self.currentTab = name
 				if self.userListPanels[self.currentTab] then
 					self.userListPanels[self.currentTab]:Update()
@@ -295,12 +300,13 @@ function ChatWindows:init()
 		},
 		OnParent = {
 			function (obj)
-				if self.storedCurrentTab then
+				self.visible = true
+				-- A click on the detached tab bar may already have selected another tab.
+				if self.storedCurrentTab and self:IsChannelSelected(self.storedCurrentTab) then
 					self.tabPanel:CallListeners(self.tabPanel.OnTabChange, self.storedCurrentTab)
 				end
 				interfaceRoot.GetRightPanelHandler().SetActivity("chat")
 				self.tabPanel.tabBar:EnableHighlight()
-				self.visible = true
 			end
 		},
 	}
