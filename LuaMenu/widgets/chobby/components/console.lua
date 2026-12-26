@@ -346,11 +346,12 @@ function Console:LoadHistory(numLines)
 			local start = string.find(line, "%[")
 			if start then
 				local txt = "\255\128\128\128" .. string.sub(line, start)
+				local onTextClick, textTooltip = WG.BrowserHandler.AddClickableUrls(txt, {}, {})
 				if self.tbHistory.text == "" then
-					self.tbHistory:SetText(txt)
-				else
-					self.tbHistory:AddLine(txt)
+					-- SetText would drop the clickable links of the first line
+					self.tbHistory.text = txt
 				end
+				self.tbHistory:AddLine(txt, textTooltip, onTextClick)
 			end
 		end
 	end
