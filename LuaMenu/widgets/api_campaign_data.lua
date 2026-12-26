@@ -608,7 +608,18 @@ function externalFunctions.ApplyCampaignPartialSaveData(saveData)
 		CapturePlanet(planet.planetID, planet.bonusObjStatus, 0)
 	end
 
-	gamedata.commanderLoadout = commander.modules or {}
+	-- Combined progress can unlock more slots than the host has.
+	local levelDefs = WG.Chobby.Configuration.campaignConfig.commConfig.chassisDef.levelDefs
+	for level = 0, gamedata.commanderLevel do
+		local imported = commander.modules and commander.modules[level]
+		local slots = levelDefs[level].upgradeSlots
+		local loadout = {}
+		for i = 1, #slots do
+			loadout[i] = (imported and imported[i]) or slots[i].defaultModule
+		end
+		gamedata.commanderLoadout[level] = loadout
+	end
+	UpdateCommanderModuleCounts()
 	CallListeners("UpdateCommanderLoadout")
 	SaveGame()
 end
