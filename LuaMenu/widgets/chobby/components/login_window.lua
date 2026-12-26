@@ -397,6 +397,7 @@ function LoginWindow:tryLogin()
 	if username == '' then
 		return
 	end
+	WG.LoginWindowHandler.CancelRegistration()
 	Configuration.userName = username
 	Configuration.password = password
 

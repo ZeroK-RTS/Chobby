@@ -45,6 +45,13 @@ local wantLoginStatus = {
 	["disconnected"] = true,
 }
 
+function LoginWindowHandler.CancelRegistration()
+	if registerName then
+		registerName, registerPassword, registerEmail = nil, nil, nil
+		lobby:Disconnect()
+	end
+end
+
 local function GetNewLoginWindow(failFunc)
 	if currentLoginWindow and currentLoginWindow.window then
 		currentLoginWindow.window:Dispose()
@@ -59,6 +66,9 @@ local function GetNewLoginWindow(failFunc)
 	else
 		currentLoginWindow = WG.Chobby.LoginWindow(failFunc, nil, "main_window", {loginAfterRegister = true, emailRequired = emailRequired})
 	end
+	local window = currentLoginWindow.window
+	window.OnDispose = window.OnDispose or {}
+	window.OnDispose[#window.OnDispose + 1] = LoginWindowHandler.CancelRegistration
 	return currentLoginWindow
 end
 
@@ -202,7 +212,7 @@ local function InitializeListeners()
 			lobby:Register(registerName, registerPassword, registerEmail, steamMode)
 			Configuration.userName = registerName
 			Configuration.password = registerPassword
-			registerName = nil
+			registerName, registerPassword, registerEmail = nil, nil, nil
 		end
 		if Configuration.userName then
 			lobby:Login(Configuration.userName, Configuration.password, 3, nil, "Chobby", steamMode)
