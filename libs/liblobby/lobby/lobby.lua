@@ -102,7 +102,7 @@ local function GenerateScriptTxt(battleIp, battlePort, clientPort, scriptPasswor
 	scriptTxt = scriptTxt:gsub("__IP__", battleIp)
                          :gsub("__PORT__", battlePort)
                          :gsub("__CLIENT_PORT__", clientPort or 0)
-                         :gsub("__MY_PLAYER_NAME__", myName or lobby:GetMyUserName() or "noname")
+                         :gsub("__MY_PLAYER_NAME__", myName)
                          :gsub("__MY_PASSWD__", scriptPassword)
 	return scriptTxt
 end
@@ -276,6 +276,8 @@ function Lobby:ConnectToBattle(useSpringRestart, battleIp, battlePort, clientPor
 		WG.Chobby.InformationPopup("Cannot start game: missing map file '" .. mapName .. "'.")
 		return
 	end
+	-- The lobby can disconnect before DelayedStart runs.
+	myName = myName or self:GetMyUserName() or "noname"
 	local Config = WG.Chobby.Configuration
 
 	if engineName and (Config.multiplayerLaunchNewSpring or not Config:IsValidEngineVersion(engineName)) and not Config.useWrongEngine then
@@ -297,7 +299,7 @@ function Lobby:ConnectToBattle(useSpringRestart, battleIp, battlePort, clientPor
 	local function DelayedStart()
 		Spring.Echo("Game starts!")
 		if useSpringRestart then
-			local springURL = "spring://" .. self:GetMyUserName() .. ":" .. scriptPassword .. "@" .. battleIp .. ":" .. battlePort
+			local springURL = "spring://" .. myName .. ":" .. scriptPassword .. "@" .. battleIp .. ":" .. battlePort
 			Spring.Echo(springURL)
 			Spring.Restart(springURL, "")
 		else
