@@ -70,6 +70,7 @@ local settings = {
 	ScrollWheelSpeed = -25,
 	Shadows = 1,
 	ShadowMapSize = 2048,
+	ShadowColorMode = 0,
 	ShowClock = 0,
 	SmallFontSize = 14,
 	SmoothLines = 1,

@@ -11,6 +11,7 @@ local settings = {
 	UseLuaMemPools = 0,
 	VFSCacheArchiveFiles = 0,
 	UnitLodDist = 999999,
+	ShadowColorMode = 0,
 	
 	-- Remove when desync bug is sorted.
 	-- If there is no memory of such a thing, it is time.
