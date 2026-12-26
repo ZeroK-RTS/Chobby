@@ -204,7 +204,9 @@ local function MakeQueueControl(parentControl, pos, queueName, queueDescription,
 		end
 	end
 
-	local function ButtonJoinQueue(obj)
+	local externalFunctions = {}
+
+	local function ButtonJoinQueue()
 		local banTime = GetBanTime()
 		if banTime then
 			WG.Chobby.InformationPopup("You are currently banned from matchmaking.\n" .. banTime .. " seconds remaining.")
@@ -220,8 +222,7 @@ local function MakeQueueControl(parentControl, pos, queueName, queueDescription,
 		end
 
 		UpdateQueueState(true)
-		obj:SetVisibility(false)
-		btnLeave:SetVisibility(true)
+		externalFunctions.SetInQueue(true)
 		WG.Analytics.SendOnetimeEvent("lobby:multiplayer:matchmaking:join_" .. queueName)
 	end
 
@@ -248,10 +249,9 @@ local function MakeQueueControl(parentControl, pos, queueName, queueDescription,
 		objectOverrideFont = Configuration:GetButtonFont(3),
 		classname = "action_button",
 		OnClick = {
-			function(obj)
+			function()
 				UpdateQueueState(false)
-				obj:SetVisibility(false)
-				btnJoin:SetVisibility(true)
+				externalFunctions.SetInQueue(false)
 			end
 		},
 		parent = queueHolder
@@ -329,8 +329,6 @@ local function MakeQueueControl(parentControl, pos, queueName, queueDescription,
 		end
 	end
 
-	local externalFunctions = {}
-
 	function externalFunctions.CheckQueueConsistency(inMainQueue, joinedQueueNames)
 		local compData = complicatedQueues[queueName]
 		if not compData then
@@ -383,7 +381,7 @@ local function MakeQueueControl(parentControl, pos, queueName, queueDescription,
 	end
 
 	function externalFunctions.DoJoinQueue()
-		ButtonJoinQueue(btnJoin)
+		ButtonJoinQueue()
 	end
 
 	function externalFunctions.UpdateCurrentPartySize(newCurrentPartySize)
