@@ -534,6 +534,16 @@ function DelayedInitialize()
 	end
 
 	WG.DownloadHandler.AddListener("DownloadProgress", DownloadProgress)
+
+	-- A start that waits for downloads must not replace a game that begins in the meantime.
+	local function OnBattleAboutToStart()
+		if DownloadUpdateFunction then
+			DownloadUpdateFunction = nil
+			CloseExclusivePopup()
+		end
+	end
+	WG.LibLobby.lobby:AddListener("OnBattleAboutToStart", OnBattleAboutToStart)
+	WG.LibLobby.localLobby:AddListener("OnBattleAboutToStart", OnBattleAboutToStart)
 end
 
 function widget:ActivateMenu()
