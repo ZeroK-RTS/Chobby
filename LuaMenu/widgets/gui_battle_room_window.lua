@@ -354,7 +354,6 @@ local function SetupInfoButtonsPanel(leftInfo, rightInfo, battle, battleID, myUs
 	}
 	leftOffset = leftOffset + WG.BUTTON_HEIGHT + 3
 
-	WG.MapListPanel.Preload()
 	local btnPickMap = Button:New {
 		x = 5,
 		y = leftOffset,
