@@ -1728,13 +1728,23 @@ function Interface:_Say(data)
 	-- Say {"Place":0,"Target":"zk","User":"GoogleFrog","IsEmote":false,"Text":"bla","Ring":false,"Time":"2016-06-25T07:17:20.7548313Z}"
 	local duplicateMessageTime = false
 	if data.Time then
-		if self.duplicateMessageTimes[data.Time] then
+		-- The server can send a message twice. Skip only exact copies: other users can say the same text
+		-- at the same time, and the same user can say it in two places.
+		local messageKey = table.concat({
+			tostring(data.Place), tostring(data.Source), tostring(data.IsEmote), tostring(data.Ring),
+			data.User or "", data.Target or "", data.Text,
+		}, "\n")
+		local timeMessages = self.duplicateMessageTimes[data.Time]
+		if timeMessages then
 			duplicateMessageTime = true
-			if self.duplicateMessageTimes[data.Time] == data.Text then
+			if timeMessages[messageKey] then
 				return
 			end
+		else
+			timeMessages = {}
+			self.duplicateMessageTimes[data.Time] = timeMessages
 		end
-		self.duplicateMessageTimes[data.Time] = data.Text
+		timeMessages[messageKey] = true
 	end
 
 	if data.Ring then
